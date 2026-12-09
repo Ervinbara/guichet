@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Événements à venir{% endblock %}
+
+{% block body %}
+    <h1>Événements à venir</h1>
+    {% if events is empty %}
+        <p class="muted">Aucun événement programmé pour le moment.</p>
+    {% else %}
+        <ul class="event-grid">
+            {% for event in events %}
+                {% set remaining = event.remainingSeats %}
+                <li class="event-card">
+                    <time class="event-date" datetime="{{ event.startsAt|date('c') }}">{{ event.startsAt|date('d/m/Y · H\\hi') }}</time>
+                    <h2><a href="{{ path('event_show', {slug: event.slug}) }}">{{ event.name }}</a></h2>
+                    <p class="muted">{{ event.venue }}, {{ event.city }}</p>
+                    <p class="event-meta">
+                        {% if remaining == 0 %}
+                            <span class="badge badge-soldout">Complet</span>
+                        {% else %}
+                            {% if event.lowestPriceCents is not null %}<span>dès {{ event.lowestPriceCents|price }}</span>{% endif %}
+                            <span class="badge">{{ remaining }} place{{ remaining > 1 ? 's' }}</span>
+                        {% endif %}
+                    </p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

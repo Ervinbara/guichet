@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { margin: 18mm; }
+        body { font-family: 'DejaVu Sans', sans-serif; color: #1c1917; font-size: 11pt; }
+        .ticket { border: 2px solid #1c1917; border-radius: 6px; padding: 14px 18px; margin-bottom: 14mm; page-break-inside: avoid; }
+        .ticket table { width: 100%; border-collapse: collapse; }
+        .event { font-size: 17pt; font-weight: bold; margin: 0 0 4px; }
+        .muted { color: #57534e; }
+        .category { display: inline-block; background: #1c1917; color: #fff; padding: 3px 8px; border-radius: 3px; margin-top: 10px; }
+        .code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; color: #57534e; margin-top: 12px; }
+        .qr { width: 44mm; text-align: right; vertical-align: middle; }
+        .qr img { width: 42mm; height: 42mm; }
+    </style>
+</head>
+<body>
+{% for ticket in order.tickets %}
+    <div class="ticket">
+        <table>
+            <tr>
+                <td>
+                    <p class="event">{{ order.event.name }}</p>
+                    <div class="muted">{{ order.event.startsAt|date('d/m/Y · H\\hi') }}</div>
+                    <div class="muted">{{ order.event.venue }}, {{ order.event.city }}</div>
+                    <div class="category">{{ ticket.category.name }} · {{ loop.index }}/{{ loop.length }}</div>
+                    <div class="code">Commande {{ order.reference }} · Billet {{ ticket.code }}</div>
+                </td>
+                <td class="qr"><img src="{{ qr_codes[ticket.code] }}" alt="QR code"></td>
+            </tr>
+        </table>
+    </div>
+{% endfor %}
+</body>
+</html>

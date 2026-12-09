@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ event.name }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('event_index') }}">← Tous les événements</a></p>
+    <h1>{{ event.name }}</h1>
+    <p class="event-date">{{ event.startsAt|date('d/m/Y · H\\hi') }} · {{ event.venue }}, {{ event.city }}</p>
+    {% if event.description %}<p>{{ event.description }}</p>{% endif %}
+
+    <section class="panel">
+        <h2>Réserver</h2>
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'order-form'}}) }}
+            {{ form_errors(form) }}
+            <table class="categories">
+                <thead><tr><th>Catégorie</th><th>Prix</th><th>Disponibles</th><th>Quantité</th></tr></thead>
+                <tbody>
+                {% for category in event.categories %}
+                    <tr class="{{ category.soldOut ? 'is-soldout' }}">
+                        <td>{{ category.name }}</td>
+                        <td>{{ category.priceCents|price }}</td>
+                        <td>{{ category.soldOut ? 'Complet' : category.available }}</td>
+                        <td>{{ form_widget(form['qty_' ~ category.id], {attr: {'aria-label': 'Quantité ' ~ category.name}}) }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <p class="muted">{{ max_per_order }} places maximum par commande. Les places sont bloquées 30 minutes le temps du paiement.</p>
+            {{ form_row(form.email) }}
+            <button type="submit" class="button">Continuer vers le paiement</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

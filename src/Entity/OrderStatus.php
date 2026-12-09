@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+enum OrderStatus: string
+{
+    /** Places réservées, paiement en attente. */
+    case Pending = 'pending';
+    case Paid = 'paid';
+    /** Délai de paiement dépassé, places rendues au stock. */
+    case Expired = 'expired';
+    case Cancelled = 'cancelled';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::Pending => 'En attente de paiement',
+            self::Paid => 'Payée',
+            self::Expired => 'Expirée',
+            self::Cancelled => 'Annulée',
+        };
+    }
+}

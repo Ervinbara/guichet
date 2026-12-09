@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Commande {{ order.reference }}</h1>
+
+    {% if payment_cancelled and not order.paid %}
+        <p class="alert alert-warning">Le paiement a été annulé. Vos places restent réservées jusqu'à {{ order.expiresAt|date('H\\hi') }}.</p>
+    {% endif %}
+
+    <p>
+        <span class="badge badge-{{ order.status.value }}">{{ order.status.label }}</span>
+        {{ order.event.name }} · {{ order.event.startsAt|date('d/m/Y · H\\hi') }}
+    </p>
+
+    <table class="categories">
+        <thead><tr><th>Catégorie</th><th>Quantité</th><th>Prix unitaire</th><th>Sous-total</th></tr></thead>
+        <tbody>
+        {% for line in order.lines %}
+            <tr><td>{{ line.category.name }}</td><td>{{ line.quantity }}</td><td>{{ line.unitPriceCents|price }}</td><td>{{ line.subtotalCents|price }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="3">Total</th><th>{{ order.totalCents|price }}</th></tr></tfoot>
+    </table>
+
+    {% if order.paid %}
+        <section class="panel">
+            <h2>Vos billets</h2>
+            <p>{{ order.tickets|length }} billet{{ order.tickets|length > 1 ? 's' }} émis le {{ order.paidAt|date('d/m/Y à H\\hi') }}.</p>
+            <a class="button" href="{{ path('order_tickets_pdf', {token: order.accessToken}) }}">Télécharger les billets (PDF)</a>
+        </section>
+    {% elseif order.status.value == 'pending' %}
+        <p class="muted">Paiement en attente de confirmation. Si vous venez de payer, actualisez la page dans quelques secondes.</p>
+    {% endif %}
+{% endblock %}

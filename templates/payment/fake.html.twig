@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement simulé{% endblock %}
+
+{% block body %}
+    <h1>Paiement simulé</h1>
+    <p class="alert alert-info">Environnement de démonstration : aucun paiement réel n'est effectué. Passez <code>PAYMENT_GATEWAY=stripe</code> pour utiliser Stripe Checkout.</p>
+    <section class="panel">
+        <p>Commande <strong>{{ order.reference }}</strong> · {{ order.ticketCount }} place{{ order.ticketCount > 1 ? 's' }} pour {{ order.event.name }}</p>
+        <p class="total">{{ order.totalCents|price }}</p>
+        <form method="post" action="{{ path('payment_fake_pay', {token: order.accessToken}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('fake-payment') }}">
+            <button type="submit" class="button">Payer {{ order.totalCents|price }}</button>
+        </form>
+    </section>
+{% endblock %}
