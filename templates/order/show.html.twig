@@ -31,6 +31,10 @@
             <a class="button" href="{{ path('order_tickets_pdf', {token: order.accessToken}) }}">Télécharger les billets (PDF)</a>
         </section>
     {% elseif order.status.value == 'pending' %}
-        <p class="muted">Paiement en attente de confirmation. Si vous venez de payer, actualisez la page dans quelques secondes.</p>
+        <p class="muted">Paiement en attente de confirmation. Si vous venez de payer, actualisez la page dans quelques secondes. Sans paiement, les places seront libérées à {{ order.expiresAt|date('H\\hi') }}.</p>
+    {% elseif order.status.value == 'expired' %}
+        <p class="alert alert-warning">Le délai de paiement est dépassé : les places ont été remises en vente. <a href="{{ path('event_show', {slug: order.event.slug}) }}">Refaire une réservation</a></p>
+    {% elseif order.status.value == 'refund_required' %}
+        <p class="alert alert-warning">Votre paiement est arrivé après la fin du délai et les places ont été revendues entre-temps. Vous allez être intégralement remboursé.</p>
     {% endif %}
 {% endblock %}

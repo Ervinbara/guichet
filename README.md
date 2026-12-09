@@ -15,13 +15,26 @@ Guichet est un projet de démonstration en **Symfony 7.4 LTS**. Il traite les pr
 | Webhook de paiement reçu deux fois, ou en parallèle | Verrou de ligne + transition idempotente | [`PaymentConfirmation`](src/Ticketing/PaymentConfirmation.php), [ADR 0003](docs/adr/0003-paiement-idempotent-et-acces-sans-compte.md) |
 | Changer de prestataire de paiement sans toucher au métier | Interface `PaymentGateway` (Stripe Checkout, paiement simulé) | [`src/Payment`](src/Payment) |
 | Faux billets | QR code signé en HMAC-SHA256, vérifiable hors ligne | [`TicketSigner`](src/Ticketing/TicketSigner.php) |
+| Les places des acheteurs qui abandonnent reviennent en vente | Expiration par Symfony Scheduler, verrouillée, par lots | [`ReservationExpirer`](src/Ticketing/ReservationExpirer.php), [ADR 0004](docs/adr/0004-expiration-des-reservations.md) |
+| Paiement reçu après l'expiration | Re-réservation sous point de sauvegarde, sinon remboursement | [`PaymentConfirmation`](src/Ticketing/PaymentConfirmation.php) |
 | Un changement de tarif ne modifie pas une commande passée | Prix figé sur la ligne de commande | [`OrderLine`](src/Entity/OrderLine.php) |
+
+## La preuve : 0 survente sous concurrence
+
+20 processus PHP achètent en même temps 500 places (demande ≈ 2 000) :
+
+| | Places vendues | Survente |
+|---|---|---|
+| Code « lire puis écrire » | 2 068 / 500 | **1 568** |
+| **Guichet** (`UPDATE` atomique) | **500 / 500** | **0** |
+
+Méthode, résultats et limites : [docs/benchmarks/concurrence-vente-flash.md](docs/benchmarks/concurrence-vente-flash.md). Le test tourne dans la CI sur PostgreSQL à chaque push.
 
 ## Qualité
 
 - **PHPStan niveau max**, sans baseline.
 - **Tests** unitaires, d'intégration (stock, transactions, idempotence) et fonctionnels (parcours d'achat complet jusqu'au PDF).
-- **CI GitHub Actions** : analyse statique, tests sur SQLite **et** PostgreSQL, migrations appliquées puis annulées sur un vrai PostgreSQL.
+- **CI GitHub Actions** : analyse statique, tests sur SQLite **et** PostgreSQL, test de concurrence multi-processus, migrations appliquées puis annulées sur un vrai PostgreSQL.
 - **ADR** : chaque choix structurant est documenté dans [`docs/adr`](docs/adr).
 
 ## Démarrer
@@ -34,6 +47,7 @@ docker compose up -d database
 bin/console doctrine:migrations:migrate -n
 bin/console doctrine:fixtures:load -n
 symfony serve   # ou : php -S 127.0.0.1:8000 -t public public/index.php
+bin/console messenger:consume scheduler_default   # tâches planifiées (expiration des réservations)
 ```
 
 Essai rapide sans Docker, avec SQLite :
@@ -62,7 +76,7 @@ bin/console cache:warmup && vendor/bin/phpstan analyse
 ## Feuille de route
 
 - [x] **1. Socle** : catalogue, panier, réservation atomique, paiement Stripe et simulé, billets PDF avec QR code signé
-- [ ] **2. Concurrence** : expiration des réservations (Scheduler), test de charge prouvant l'absence de survente
+- [x] **2. Concurrence** : expiration des réservations (Scheduler), paiements tardifs, test multi-processus prouvant l'absence de survente
 - [ ] **3. Montée en charge** : salle d'attente virtuelle, cache HTTP, RateLimiter, FrankenPHP en mode worker, benchmarks k6
 - [ ] **4. Asynchrone et temps réel** : Messenger (e-mails, PDF), Mercure (places restantes en direct)
 - [ ] **5. Professionnalisation** : API Platform, back-office multi-organisateurs, contrôle d'accès par scan, observabilité OpenTelemetry

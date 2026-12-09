@@ -33,6 +33,20 @@ final class OrderTest extends TestCase
         self::assertSame('pi_123', $order->getPaymentReference());
     }
 
+    public function testOnlyAPendingOrderPastItsDeadlineCanExpire(): void
+    {
+        [$order] = $this->createOrder();
+        $deadline = $order->getExpiresAt();
+
+        self::assertFalse($order->expire($deadline->modify('-1 second')));
+        self::assertTrue($order->expire($deadline));
+        self::assertSame(OrderStatus::Expired, $order->getStatus());
+        self::assertFalse($order->expire($deadline), 'déjà expirée');
+
+        $this->expectException(\DomainException::class);
+        $order->markPaid('pi_1', $deadline);
+    }
+
     public function testIssuerCreatesOneTicketPerSeatOnlyOnce(): void
     {
         [$order] = $this->createOrder();

@@ -27,4 +27,5 @@ Un panier sur plusieurs catégories est réservé dans **une transaction** : si 
 
 - Le compteur `reserved` n'est jamais modifié via l'ORM (aucun setter), pour éviter qu'un `flush()` écrase une valeur concurrente.
 - Le formulaire ne contrôle pas le stock : seule la réservation fait foi, car le stock peut changer entre l'affichage et l'envoi.
+- **Mesuré** ([résultats](../benchmarks/concurrence-vente-flash.md)) : 20 processus simultanés, 500 places, 0 survente, alors que la version « lire puis écrire » en survend plus de 1 400.
 - **À mesurer à l'étape 3** : avec plusieurs milliers de requêtes par seconde sur la même ligne, la contention peut devenir le goulot d'étranglement. Le passage à un compteur Redis en amont sera décidé sur la base de tests de charge (k6), pas par intuition.

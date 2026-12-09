@@ -99,6 +99,48 @@ class Order
         return true;
     }
 
+    public function isDueForExpiration(\DateTimeImmutable $now): bool
+    {
+        return OrderStatus::Pending === $this->status && $now >= $this->expiresAt;
+    }
+
+    /**
+     * Fin du délai de paiement : la commande expire, l'appelant doit rendre les places au stock.
+     *
+     * @return bool false si la commande n'est pas (ou plus) concernée : payée entre-temps, déjà expirée...
+     */
+    public function expire(\DateTimeImmutable $now): bool
+    {
+        if (!$this->isDueForExpiration($now)) {
+            return false;
+        }
+        $this->status = OrderStatus::Expired;
+
+        return true;
+    }
+
+    /**
+     * Le paiement est arrivé après l'expiration, mais les places ont pu être réservées à nouveau :
+     * la commande redevient payable.
+     */
+    public function reinstateAfterLatePayment(): void
+    {
+        if (OrderStatus::Expired !== $this->status) {
+            throw new \DomainException(\sprintf('Seule une commande expirée peut être rétablie (%s).', $this->reference));
+        }
+        $this->status = OrderStatus::Pending;
+    }
+
+    /** Le paiement est arrivé trop tard et les places ont été revendues : l'acheteur doit être remboursé. */
+    public function markRefundRequired(string $paymentReference): void
+    {
+        if (OrderStatus::Expired !== $this->status) {
+            throw new \DomainException(\sprintf('Seule une commande expirée peut passer en remboursement (%s).', $this->reference));
+        }
+        $this->status = OrderStatus::RefundRequired;
+        $this->paymentReference = $paymentReference;
+    }
+
     public function addTicket(Ticket $ticket): void
     {
         $this->tickets->add($ticket);

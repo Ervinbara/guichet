@@ -55,6 +55,13 @@ jobs:
           echo 'DATABASE_URL=postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8' >> .env.test.local
           bin/console doctrine:database:create --env=test
       - run: bin/phpunit
+      # 20 processus achètent en même temps 500 places : la commande échoue s'il y a la moindre survente.
+      # Pas sur SQLite, qui verrouille tout le fichier à chaque écriture (voir docs/benchmarks).
+      - name: Test de concurrence (vente flash)
+        if: matrix.database == 'postgres'
+        run: |
+          bin/console doctrine:schema:update --force --env=test
+          bin/console app:stress:flash-sale --env=test --workers=20 --attempts=40 --quota=500
 
   migrations:
     name: Migrations PostgreSQL

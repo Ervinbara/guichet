@@ -19,3 +19,11 @@ services:
     App\Payment\PaymentGateway:
         factory: ['@App\Payment\PaymentGatewayFactory', 'create']
         arguments: ['%env(PAYMENT_GATEWAY)%']
+
+when@test:
+    services:
+        # Horloge pilotable dans les tests : on avance le temps au lieu d'attendre 30 minutes.
+        clock:
+            class: Symfony\Component\Clock\MockClock
+            arguments: ['2026-12-09 12:00:00']
+            public: true

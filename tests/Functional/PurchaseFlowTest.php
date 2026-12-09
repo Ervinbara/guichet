@@ -8,6 +8,7 @@ use App\Entity\Order;
 use App\Tests\ResetsDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\MockClock;
 
 /** Parcours complet d'un acheteur, du catalogue au PDF des billets. */
 final class PurchaseFlowTest extends WebTestCase
@@ -73,6 +74,30 @@ final class PurchaseFlowTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('form', 'Plus assez de places « Fosse »');
+    }
+
+    public function testPaymentPageIsClosedOnceTheReservationHasExpired(): void
+    {
+        $client = self::createClient();
+        // Même conteneur (donc même horloge simulée) pour toutes les requêtes du test.
+        $client->disableReboot();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::resetDatabase($em);
+        $event = self::createEvent($em);
+
+        $crawler = $client->request('GET', '/evenements/concert-test');
+        $form = $crawler->selectButton('Continuer vers le paiement')->form();
+        $form['form[qty_'.self::category($event, 'Fosse')->getId().']'] = '1';
+        $form['form[email]'] = 'lent@example.com';
+        $client->submit($form);
+        $paymentUrl = (string) $client->getResponse()->headers->get('Location');
+
+        $clock = self::getContainer()->get('clock');
+        self::assertInstanceOf(MockClock::class, $clock);
+        $clock->modify('+31 minutes');
+
+        $client->request('GET', $paymentUrl);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testUnknownOrderTokenGives404(): void

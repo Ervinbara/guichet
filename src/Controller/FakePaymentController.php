@@ -8,6 +8,7 @@ use App\Entity\Order;
 use App\Entity\OrderStatus;
 use App\Repository\OrderRepository;
 use App\Ticketing\PaymentConfirmation;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +21,7 @@ final class FakePaymentController extends AbstractController
 {
     public function __construct(
         private readonly OrderRepository $orders,
+        private readonly ClockInterface $clock,
         #[Autowire('%env(PAYMENT_GATEWAY)%')]
         private readonly string $gateway,
     ) {
@@ -51,7 +53,8 @@ final class FakePaymentController extends AbstractController
             throw $this->createNotFoundException();
         }
         $order = $this->orders->findOneByAccessToken($token);
-        if (null === $order || OrderStatus::Pending !== $order->getStatus()) {
+        // Comme chez Stripe : passé le délai, la page de paiement n'est plus disponible.
+        if (null === $order || OrderStatus::Pending !== $order->getStatus() || $order->isDueForExpiration($this->clock->now())) {
             throw $this->createNotFoundException();
         }
 
