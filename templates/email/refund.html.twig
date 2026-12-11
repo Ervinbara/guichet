@@ -1,0 +1,8 @@
+{% extends 'email/_layout.html.twig' %}
+
+{% block content %}
+    <p style="margin:0 0 14px;font-size:20px;font-weight:bold;">Vous avez été remboursé.</p>
+    <p style="margin:0 0 14px;">Votre paiement est arrivé après la fin du délai de réservation, et les places avaient été revendues entre-temps. Nous ne vendons jamais une place deux fois : votre paiement de <strong>{{ order.totalCents|price }}</strong> vous a donc été intégralement remboursé.</p>
+    <p style="margin:0 0 14px;">Selon votre banque, le remboursement apparaît sous 5 à 10 jours ouvrés. Référence du remboursement : {{ order.refundReference }}.</p>
+    <p style="margin:0;"><a href="{{ url('event_show', {slug: order.event.slug}) }}" style="color:#141414;font-weight:bold;">Voir les places encore disponibles</a></p>
+{% endblock %}

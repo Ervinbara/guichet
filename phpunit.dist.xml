@@ -17,6 +17,9 @@
         <env name="APP_ENV" value="test" force="true" />
         <!-- Petite file, pour tester facilement une salle d'attente pleine. -->
         <env name="WAITING_ROOM_CAPACITY" value="2" force="true" />
+        <!-- Verrous en mémoire : chaque test repart sans verrou laissé par le précédent. -->
+        <env name="LOCK_DSN" value="in-memory" force="true" />
+        <env name="MAILER_DSN" value="null://null" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 

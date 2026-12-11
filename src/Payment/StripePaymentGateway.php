@@ -61,6 +61,22 @@ final class StripePaymentGateway implements PaymentGateway
         return (string) $session->url;
     }
 
+    public function refund(Order $order): string
+    {
+        $paymentIntent = $order->getPaymentReference();
+        if (null === $paymentIntent || !str_starts_with($paymentIntent, 'pi_')) {
+            throw new \LogicException(\sprintf('Commande %s : aucun paiement Stripe à rembourser.', $order->getReference()));
+        }
+
+        $refund = $this->client()->refunds->create(
+            ['payment_intent' => $paymentIntent, 'metadata' => ['order_reference' => $order->getReference()]],
+            // Un nouvel essai après une coupure réseau ne rembourse pas une seconde fois.
+            ['idempotency_key' => 'refund-'.$order->getReference()],
+        );
+
+        return $refund->id;
+    }
+
     private function client(): StripeClient
     {
         if ('' === $this->secretKey) {

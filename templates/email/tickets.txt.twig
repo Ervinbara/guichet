@@ -1,0 +1,11 @@
+Vos billets sont prêts.
+
+{{ order.event.name }}
+{{ order.event.startsAt|date_fr }} · {{ order.event.startsAt|time_fr }} · {{ order.event.venue }}, {{ order.event.city }}
+
+Paiement de {{ order.totalCents|price }} reçu pour la commande {{ order.reference }}.
+Les billets sont en pièce jointe (PDF) : un QR code par personne, à présenter à l'entrée.
+
+Votre commande : {{ url('order_show', {token: order.accessToken}) }}
+
+Guichet est un projet de démonstration : événement et billets fictifs.

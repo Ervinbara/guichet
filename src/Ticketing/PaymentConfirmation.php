@@ -6,10 +6,13 @@ namespace App\Ticketing;
 
 use App\Entity\Order;
 use App\Entity\OrderStatus;
+use App\Message\NotifyCustomer;
+use App\Message\RefundOrder;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Point d'entrée unique quand un paiement est confirmé (webhook Stripe, paiement simulé...).
@@ -17,6 +20,10 @@ use Psr\Log\LoggerInterface;
  * Les prestataires de paiement peuvent envoyer le même webhook plusieurs fois, parfois en
  * parallèle. La ligne de la commande est verrouillée (SELECT ... FOR UPDATE) puis relue :
  * un seul des appels concurrents émet les billets, les autres ne font rien.
+ *
+ * Les suites (e-mail avec les billets, remboursement) sont confiées à la file de messages
+ * DANS la même transaction : la file est une table de la même base (« outbox »). Billets
+ * émis et e-mail programmé sont donc enregistrés ensemble, ou pas du tout.
  */
 final readonly class PaymentConfirmation
 {
@@ -26,6 +33,7 @@ final readonly class PaymentConfirmation
         private StockReservation $stock,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private MessageBusInterface $bus,
     ) {
     }
 
@@ -54,6 +62,7 @@ final readonly class PaymentConfirmation
 
             $this->ticketIssuer->issue($order, $now);
             $this->em->flush();
+            $this->bus->dispatch(new NotifyCustomer((int) $order->getId()));
             $connection->commit();
         } catch (\Throwable $e) {
             $connection->rollBack();
@@ -83,6 +92,7 @@ final readonly class PaymentConfirmation
             if (!$this->stock->reserve($line->getCategory(), $line->getQuantity())) {
                 $connection->rollbackSavepoint('late_payment');
                 $order->markRefundRequired($paymentReference);
+                $this->bus->dispatch(new RefundOrder((int) $order->getId()));
                 $this->logger->critical('Paiement tardif pour la commande {reference} : places revendues, remboursement nécessaire.', [
                     'reference' => $order->getReference(),
                     'payment_reference' => $paymentReference,

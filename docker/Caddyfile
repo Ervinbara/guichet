@@ -1,0 +1,45 @@
+# Caddyfile de FrankenPHP (repris de l'image officielle) avec le hub Mercure activé.
+{
+	skip_install_trust
+
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+}
+
+{$SERVER_NAME:localhost} {
+	log {
+		# Le jeton d'abonnement Mercure peut passer en paramètre d'URL : jamais dans les journaux.
+		format filter {
+			request>uri query {
+				replace authorization REDACTED
+			}
+		}
+	}
+
+	root {$SERVER_ROOT:public/}
+	# Les flux SSE compressés coûtent de la mémoire par abonné.
+	@compressible not path /.well-known/mercure
+	encode @compressible zstd br gzip
+
+	# Hub Mercure intégré : les pages s'abonnent sur la même origine que le site.
+	mercure {
+		issuer {$MERCURE_TRUSTED_ISSUERS:https://localhost} {
+			publisher {
+				jwt {env.MERCURE_PUBLISHER_JWT_KEY} {env.MERCURE_PUBLISHER_JWT_ALG}
+			}
+			subscriber {
+				jwt {env.MERCURE_SUBSCRIBER_JWT_KEY} {env.MERCURE_SUBSCRIBER_JWT_ALG}
+			}
+		}
+		# Les places restantes sont publiques : abonnement sans jeton.
+		anonymous
+		{$MERCURE_EXTRA_DIRECTIVES}
+	}
+
+	{$CADDY_SERVER_EXTRA_DIRECTIVES}
+
+	php_server
+}

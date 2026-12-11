@@ -42,6 +42,19 @@ class Order
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
 
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $refundReference = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $refundedAt = null;
+
+    /**
+     * Dernier statut annoncé au client par e-mail. Un message rejoué par la file
+     * (nouvel essai après une erreur) ne renvoie pas un e-mail déjà parti.
+     */
+    #[ORM\Column(length: 16, nullable: true, enumType: OrderStatus::class)]
+    private ?OrderStatus $notifiedStatus = null;
+
     /** @var Collection<int, OrderLine> */
     #[ORM\OneToMany(targetEntity: OrderLine::class, mappedBy: 'order', cascade: ['persist'])]
     private Collection $lines;
@@ -141,6 +154,29 @@ class Order
         $this->paymentReference = $paymentReference;
     }
 
+    /** Le prestataire a confirmé le remboursement d'un paiement arrivé trop tard. */
+    public function markRefunded(string $refundReference, \DateTimeImmutable $now): void
+    {
+        if (OrderStatus::RefundRequired !== $this->status) {
+            throw new \DomainException(\sprintf('Seule une commande à rembourser peut être remboursée (%s).', $this->reference));
+        }
+        $this->status = OrderStatus::Refunded;
+        $this->refundReference = $refundReference;
+        $this->refundedAt = $now;
+    }
+
+    /** Le statut actuel mérite-t-il un e-mail qui n'a pas encore été envoyé ? */
+    public function needsCustomerNotification(): bool
+    {
+        return \in_array($this->status, [OrderStatus::Paid, OrderStatus::Refunded], true)
+            && $this->notifiedStatus !== $this->status;
+    }
+
+    public function markCustomerNotified(): void
+    {
+        $this->notifiedStatus = $this->status;
+    }
+
     public function addTicket(Ticket $ticket): void
     {
         $this->tickets->add($ticket);
@@ -226,6 +262,16 @@ class Order
     public function getExpiresAt(): \DateTimeImmutable
     {
         return $this->expiresAt;
+    }
+
+    public function getRefundReference(): ?string
+    {
+        return $this->refundReference;
+    }
+
+    public function getRefundedAt(): ?\DateTimeImmutable
+    {
+        return $this->refundedAt;
     }
 
     public function getPaidAt(): ?\DateTimeImmutable

@@ -26,7 +26,7 @@
 
         {% if order.paid %}
             <h2 class="sheet-title">Vos billets</h2>
-            <p class="note">{{ order.tickets|length }} billet{{ order.tickets|length > 1 ? 's' }} émis le {{ order.paidAt|date_fr }} à {{ order.paidAt|time_fr }}. Chaque billet porte un QR code signé, contrôlé à l'entrée.</p>
+            <p class="note">{{ order.tickets|length }} billet{{ order.tickets|length > 1 ? 's' }} émis le {{ order.paidAt|date_fr }} à {{ order.paidAt|time_fr }}. Ils vous sont aussi envoyés par e-mail à {{ order.email }}. Chaque billet porte un QR code signé, contrôlé à l'entrée.</p>
             <ul class="stubs">
                 {% for ticket in order.tickets %}
                     <li class="stub {{ poster_classes(order.event) }}">
@@ -42,7 +42,9 @@
         {% elseif order.status.value == 'expired' %}
             <p class="note note--warn">Le délai de paiement est dépassé&nbsp;: les places ont été remises en vente. <a href="{{ path('event_show', {slug: order.event.slug}) }}">Refaire une réservation</a></p>
         {% elseif order.status.value == 'refund_required' %}
-            <p class="note note--warn">Votre paiement est arrivé après la fin du délai et les places ont été revendues entre-temps. Vous allez être intégralement remboursé.</p>
+            <p class="note note--warn">Votre paiement est arrivé après la fin du délai et les places ont été revendues entre-temps. Le remboursement intégral est en cours&nbsp;; vous recevrez un e-mail dès qu'il sera effectué.</p>
+        {% elseif order.status.value == 'refunded' %}
+            <p class="note note--warn">Votre paiement est arrivé après la fin du délai et les places avaient été revendues entre-temps. Il vous a été intégralement remboursé le {{ order.refundedAt|date_fr }}. <a href="{{ path('event_show', {slug: order.event.slug}) }}">Voir les places encore disponibles</a></p>
         {% endif %}
     </section>
 {% endblock %}

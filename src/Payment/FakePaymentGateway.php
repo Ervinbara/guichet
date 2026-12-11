@@ -18,4 +18,9 @@ final readonly class FakePaymentGateway implements PaymentGateway
     {
         return $this->urlGenerator->generate('payment_fake', ['token' => $order->getAccessToken()]);
     }
+
+    public function refund(Order $order): string
+    {
+        return 'fake_refund_'.$order->getReference();
+    }
 }

@@ -13,6 +13,15 @@ x-app: &app
     PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
     STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
     STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    REALTIME_TRANSPORT_DSN: redis://redis:6379/realtime
+    MAILER_DSN: smtp://mailer:1025
+    # Adresse utilisée dans les liens des e-mails envoyés en arrière-plan.
+    DEFAULT_URI: http://localhost:8080
+    # Hub Mercure intégré à FrankenPHP (service app). Une seule clé partagée en démo.
+    MERCURE_URL: http://app:8080/.well-known/mercure
+    MERCURE_JWT_SECRET: &mercure-key ${MERCURE_JWT_SECRET:-dev-only-mercure-secret-change-me-in-production-0123456789}
+    MERCURE_PUBLISHER_JWT_KEY: *mercure-key
+    MERCURE_SUBSCRIBER_JWT_KEY: *mercure-key
   depends_on:
     database: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -24,6 +33,16 @@ services:
       <<: *app-env
       RUN_MIGRATIONS: 1
     ports: ['127.0.0.1:8080:8080']
+
+  # Travaux en arrière-plan : e-mails et billets PDF, remboursements, places en direct.
+  worker:
+    <<: *app
+    command: bin/console messenger:consume async realtime --time-limit=3600 --memory-limit=128M
+    restart: unless-stopped
+    healthcheck: { disable: true }
+    depends_on:
+      app: { condition: service_healthy }
+      mailer: { condition: service_started }
 
   # Tâches planifiées : libère les places des commandes non payées.
   scheduler:
@@ -47,6 +66,11 @@ services:
       retries: 20
     volumes:
       - database_data:/var/lib/postgresql/data
+
+  # Boîte de réception de démo : les e-mails envoyés sont visibles sur http://localhost:8025
+  mailer:
+    image: axllent/mailpit:v1.27
+    ports: ['127.0.0.1:8025:8025']
 
   redis:
     image: redis:7-alpine

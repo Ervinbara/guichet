@@ -12,6 +12,8 @@ services:
       SYMFONY_TRUSTED_PROXIES: private_ranges
     tmpfs: ['/tmp']
   scheduler: !reset null
+  worker: !reset null
+  mailer: !reset null
   database:
     cpus: ${DB_CPUS:-4}
     # Données en mémoire : on mesure l'application, pas le disque du poste.

@@ -1,0 +1,7 @@
+Vous avez été remboursé.
+
+Votre paiement pour {{ order.event.name }} (commande {{ order.reference }}) est arrivé après la fin du délai de réservation, et les places avaient été revendues entre-temps. Nous ne vendons jamais une place deux fois : votre paiement de {{ order.totalCents|price }} vous a été intégralement remboursé.
+
+Selon votre banque, le remboursement apparaît sous 5 à 10 jours ouvrés. Référence : {{ order.refundReference }}.
+
+Places encore disponibles : {{ url('event_show', {slug: order.event.slug}) }}

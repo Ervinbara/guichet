@@ -8,7 +8,7 @@
         <div class="event-poster">
             {{ include('_partials/poster.html.twig', {event: event, heading: 'h1'}) }}
         </div>
-        <section class="sheet event-sheet" aria-labelledby="tarifs">
+        <section class="sheet event-sheet" aria-labelledby="tarifs" data-live-seats="{{ event.slug }}">
             <h2 id="tarifs" class="sheet-title">Tarifs</h2>
             <dl class="event-facts">
                 <div><dt>Date</dt><dd>{{ event.startsAt|date_fr }}, {{ event.startsAt|time_fr }}</dd></div>
@@ -18,14 +18,15 @@
                 <thead><tr><th scope="col">Catégorie</th><th scope="col">Prix</th><th scope="col">Restantes</th></tr></thead>
                 <tbody>
                 {% for category in event.categories %}
-                    <tr class="{{ category.soldOut ? 'is-soldout' }}">
+                    <tr class="{{ category.soldOut ? 'is-soldout' }}" data-seats-row="{{ category.id }}">
                         <th scope="row">{{ category.name }}</th>
                         <td>{{ category.priceCents|price }}</td>
-                        <td>{{ category.soldOut ? 'Complet' : category.available|number_fr }}</td>
+                        <td data-seats-category="{{ category.id }}">{{ category.soldOut ? 'Complet' : category.available|number_fr }}</td>
                     </tr>
                 {% endfor %}
                 </tbody>
             </table>
+            <p class="live-status" data-live-status hidden><span class="live-dot" aria-hidden="true"></span>Places restantes mises à jour en direct</p>
             {% if event.remainingSeats == 0 %}
                 <p class="note note--warn">Complet pour le moment. Les places non payées reviennent en vente au bout de 30&nbsp;minutes&nbsp;: repassez plus tard.</p>
             {% else %}
@@ -37,4 +38,5 @@
             {% if event.description %}<p class="event-description">{{ event.description }}</p>{% endif %}
         </section>
     </div>
+    {{ include('_partials/live_seats.html.twig', {slugs: [event.slug]}) }}
 {% endblock %}

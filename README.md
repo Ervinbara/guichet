@@ -21,7 +21,9 @@ Guichet est un projet de démonstration en **Symfony 7.4 LTS**. Il traite les pr
 | Changer de prestataire de paiement sans toucher au métier | Interface `PaymentGateway` (Stripe Checkout, paiement simulé) | [`src/Payment`](src/Payment) |
 | Faux billets | QR code signé en HMAC-SHA256, vérifiable hors ligne | [`TicketSigner`](src/Ticketing/TicketSigner.php) |
 | Les places des acheteurs qui abandonnent reviennent en vente | Expiration par Symfony Scheduler, verrouillée, par lots | [`ReservationExpirer`](src/Ticketing/ReservationExpirer.php), [ADR 0004](docs/adr/0004-expiration-des-reservations.md) |
-| Paiement reçu après l'expiration | Re-réservation sous point de sauvegarde, sinon remboursement | [`PaymentConfirmation`](src/Ticketing/PaymentConfirmation.php) |
+| Paiement reçu après l'expiration | Re-réservation sous point de sauvegarde, sinon remboursement automatique en arrière-plan | [`PaymentConfirmation`](src/Ticketing/PaymentConfirmation.php), [`RefundOrderHandler`](src/MessageHandler/RefundOrderHandler.php) |
+| Billets payés mais e-mail jamais parti (serveur tombé entre les deux) | Messenger avec la file dans PostgreSQL : billets et e-mail enregistrés dans la même transaction (outbox) | [`NotifyCustomerHandler`](src/MessageHandler/NotifyCustomerHandler.php), [ADR 0006](docs/adr/0006-asynchrone-et-temps-reel.md) |
+| Places restantes affichées en direct sans écrouler le serveur | Mercure intégré à FrankenPHP, mises à jour fusionnées : 2 diffusions par seconde au plus, quel que soit le nombre d'achats | [`StockReservation`](src/Ticketing/StockReservation.php), [`PublishAvailabilityHandler`](src/MessageHandler/PublishAvailabilityHandler.php) |
 | Un changement de tarif ne modifie pas une commande passée | Prix figé sur la ligne de commande | [`OrderLine`](src/Entity/OrderLine.php) |
 
 ## La preuve : 0 survente sous concurrence
@@ -67,7 +69,7 @@ docker compose up -d --build --wait
 docker compose exec app bin/console doctrine:fixtures:load -n
 ```
 
-L'application est sur <http://localhost:8080>. Pour voir la file d'attente, n'ouvrir qu'un créneau (`WAITING_ROOM_CAPACITY=1 docker compose up -d --wait`) et réserver « Nuit Électro » depuis deux navigateurs.
+L'application est sur <http://localhost:8080>, les e-mails envoyés (billets, remboursements) sur <http://localhost:8025>. Pour voir les places changer en direct, ouvrir une page d'événement dans deux onglets et réserver dans l'un. Pour voir la file d'attente, n'ouvrir qu'un créneau (`WAITING_ROOM_CAPACITY=1 docker compose up -d --wait`) et réserver « Nuit Électro » depuis deux navigateurs.
 
 Par défaut le paiement est **simulé** (`PAYMENT_GATEWAY=fake`). Pour Stripe en mode test, dans un fichier `.env.local`, puis `docker compose --env-file .env.local up -d` :
 
@@ -90,7 +92,7 @@ benchmarks/run.sh        # mesures k6, environ 5 minutes
 - [x] **1. Socle** : catalogue, panier, réservation atomique, paiement Stripe et simulé, billets PDF avec QR code signé
 - [x] **2. Concurrence** : expiration des réservations (Scheduler), paiements tardifs, test multi-processus prouvant l'absence de survente
 - [x] **3. Montée en charge** : salle d'attente virtuelle, cache HTTP, RateLimiter, FrankenPHP en mode worker, benchmarks k6
-- [ ] **4. Asynchrone et temps réel** : Messenger (e-mails, PDF), Mercure (places restantes en direct)
+- [x] **4. Asynchrone et temps réel** : e-mails et billets PDF en arrière-plan (Messenger, outbox PostgreSQL), remboursements automatiques, places restantes en direct (Mercure)
 - [ ] **5. Professionnalisation** : API Platform, back-office multi-organisateurs, contrôle d'accès par scan, observabilité OpenTelemetry
 
 ## Architecture
@@ -100,9 +102,11 @@ src/
 ├── Entity/        Modèle métier (Event, TicketCategory, Order, OrderLine, Ticket)
 ├── Ticketing/     Cas d'usage : Checkout, StockReservation, PaymentConfirmation, émission et rendu des billets
 ├── WaitingRoom/   Salle d'attente virtuelle (Redis)
-├── Payment/       Port PaymentGateway et ses adaptateurs (Stripe, simulé)
+├── Payment/       Port PaymentGateway et ses adaptateurs (Stripe, simulé) : paiement et remboursement
+├── Message/       Travaux confiés à la file : e-mail, remboursement, diffusion des places
+├── MessageHandler/ Leur exécution par le worker (docker compose : service worker)
 ├── Controller/    Couche HTTP, sans logique métier
-└── Twig/          Formatage des montants
+└── Twig/          Formatage (montants, dates), habillage des affiches
 ```
 
 Les montants sont stockés **en centimes** (entiers) : jamais de flottants pour de l'argent.

@@ -4,7 +4,7 @@
 
 {% block body %}
     <p class="back"><a href="{{ path('event_show', {slug: event.slug}) }}">{{ event.name }}</a></p>
-    <section class="sheet sheet--form">
+    <section class="sheet sheet--form" data-live-seats="{{ event.slug }}">
         <header class="notice-head {{ poster_classes(event) }}">
             <h1 class="notice-head-title">{{ event.name }}</h1>
             <p class="notice-head-date">{{ event.startsAt|date_fr }} · {{ event.startsAt|time_fr }} · {{ event.venue }}, {{ event.city }}</p>
@@ -15,10 +15,10 @@
                 <legend class="sheet-title">Vos places</legend>
                 {% for category in event.categories %}
                     {% set field = form['qty_' ~ category.id] %}
-                    <div class="seat-row{{ category.soldOut ? ' is-soldout' }}" data-price="{{ category.priceCents }}">
+                    <div class="seat-row{{ category.soldOut ? ' is-soldout' }}" data-price="{{ category.priceCents }}" data-seats-row="{{ category.id }}">
                         <label class="seat-name" for="{{ field.vars.id }}">{{ category.name }}</label>
                         <span class="seat-price">{{ category.priceCents|price }}</span>
-                        <span class="seat-left">{{ category.soldOut ? 'Complet' : category.available|number_fr ~ ' restantes' }}</span>
+                        <span class="seat-left" data-seats-category="{{ category.id }}" data-seats-suffix=" restantes">{{ category.soldOut ? 'Complet' : category.available|number_fr ~ ' restantes' }}</span>
                         {{ form_widget(field, {attr: {class: 'seat-qty'}}) }}
                     </div>
                 {% endfor %}
@@ -34,4 +34,5 @@
         {{ form_end(form) }}
     </section>
     <script src="{{ asset('js/booking.js') }}" defer></script>
+    {{ include('_partials/live_seats.html.twig', {slugs: [event.slug]}) }}
 {% endblock %}

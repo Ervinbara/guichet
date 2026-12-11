@@ -1,0 +1,24 @@
+{# Gabarit des e-mails : tableaux et styles en ligne, seuls compris par tous les clients de messagerie. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ email.subject }}</title></head>
+<body style="margin:0;padding:0;background:#173a2e;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#173a2e;">
+    <tr><td align="center" style="padding:28px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+            <tr><td style="padding:0 0 14px;font-family:'Arial Narrow',Arial,sans-serif;font-weight:bold;font-size:26px;letter-spacing:1px;color:#eef1ea;text-transform:uppercase;">Guichet</td></tr>
+            <tr><td style="background:#f2e300;padding:22px 26px;font-family:'Arial Narrow',Arial,sans-serif;color:#141414;">
+                <div style="font-size:13px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;">{{ order.event.startsAt|date_fr }} · {{ order.event.startsAt|time_fr }} · {{ order.event.venue }}, {{ order.event.city }}</div>
+                <div style="font-size:34px;line-height:1;font-weight:bold;text-transform:uppercase;margin-top:8px;">{{ order.event.name }}</div>
+            </td></tr>
+            <tr><td style="background:#f3f3ee;padding:24px 26px;font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#141414;">
+                {% block content %}{% endblock %}
+            </td></tr>
+            <tr><td style="padding:16px 4px;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;color:#a9c2b4;">
+                Commande {{ order.reference }}. Guichet est un projet de démonstration : événement et billets fictifs.
+            </td></tr>
+        </table>
+    </td></tr>
+</table>
+</body>
+</html>

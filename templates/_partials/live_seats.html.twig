@@ -1,0 +1,2 @@
+{# Abonnement aux places restantes en direct (Mercure). Sujets publics : rien de propre au visiteur, la page reste cachable. #}
+<script src="{{ asset('js/live-seats.js') }}" data-live-hub="{{ mercure(slugs|map(slug => availability_topic(slug))) }}" defer></script>

@@ -8,10 +8,13 @@ RUN install-php-extensions gd intl opcache pdo_pgsql redis zip
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-guichet.ini"
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/guichet-entrypoint
+COPY docker/Caddyfile /etc/frankenphp/Caddyfile
 
 # Le TLS est terminé en amont (répartiteur de charge) : HTTP simple dans le conteneur.
 ENV SERVER_NAME=:8080 \
-    COMPOSER_ALLOW_SUPERUSER=1
+    COMPOSER_ALLOW_SUPERUSER=1 \
+    MERCURE_PUBLISHER_JWT_ALG=HS256 \
+    MERCURE_SUBSCRIBER_JWT_ALG=HS256
 
 WORKDIR /app
 EXPOSE 8080

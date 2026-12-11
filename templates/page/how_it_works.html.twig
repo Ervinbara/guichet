@@ -55,6 +55,18 @@
             <p class="source"><a href="{{ repository }}src/Ticketing/PaymentConfirmation.php">PaymentConfirmation.php</a> · <a href="{{ repository }}src/Ticketing/ReservationExpirer.php">ReservationExpirer.php</a></p>
         </section>
 
+        <section class="mechanism" aria-labelledby="m-arriere-plan">
+            <h2 id="m-arriere-plan">Rien de lent pendant l'achat</h2>
+            <p>Générer les billets en PDF, les envoyer par e-mail, rembourser un paiement arrivé trop tard&nbsp;: tout cela se fait en arrière-plan, avec de nouveaux essais en cas d'erreur. La demande d'envoi est enregistrée dans la même transaction que le paiement&nbsp;: une commande payée a toujours son e-mail programmé, même si le serveur tombe à la seconde suivante.</p>
+            <p class="source"><a href="{{ repository }}src/MessageHandler/NotifyCustomerHandler.php">NotifyCustomerHandler.php</a> · <a href="{{ repository }}src/MessageHandler/RefundOrderHandler.php">RefundOrderHandler.php</a> · <a href="{{ repository }}docs/adr/0006-asynchrone-et-temps-reel.md">Décision d'architecture</a></p>
+        </section>
+
+        <section class="mechanism" aria-labelledby="m-direct">
+            <h2 id="m-direct">Les places restantes en direct</h2>
+            <p>Les pages d'événement se mettent à jour sans être rechargées. Les changements sont regroupés&nbsp;: au plus deux diffusions par seconde et par événement, que 10 ou 10&nbsp;000 personnes achètent en même temps. Les pages restent ainsi dans le cache partagé.</p>
+            <p class="source"><a href="{{ repository }}src/Ticketing/StockReservation.php">StockReservation.php</a> · <a href="{{ repository }}src/MessageHandler/PublishAvailabilityHandler.php">PublishAvailabilityHandler.php</a></p>
+        </section>
+
         <section class="mechanism" aria-labelledby="m-billets">
             <h2 id="m-billets">Des billets impossibles à imiter</h2>
             <p>Chaque billet porte un QR code signé (HMAC-SHA256)&nbsp;: le contrôle à l'entrée détecte une copie modifiée sans interroger le serveur.</p>

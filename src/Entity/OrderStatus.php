@@ -14,6 +14,8 @@ enum OrderStatus: string
     case Cancelled = 'cancelled';
     /** Paiement reçu après l'expiration, alors que les places ont été revendues : à rembourser. */
     case RefundRequired = 'refund_required';
+    /** Paiement tardif remboursé par le prestataire. */
+    case Refunded = 'refunded';
 
     public function label(): string
     {
@@ -23,6 +25,7 @@ enum OrderStatus: string
             self::Expired => 'Expirée',
             self::Cancelled => 'Annulée',
             self::RefundRequired => 'Remboursement en cours',
+            self::Refunded => 'Remboursée',
         };
     }
 }

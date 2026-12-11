@@ -20,5 +20,6 @@
                 <a class="notice-link" href="{{ path('how_it_works') }}">Voir comment</a>
             </li>
         </ul>
+        {{ include('_partials/live_seats.html.twig', {slugs: events|map(e => e.slug)}) }}
     {% endif %}
 {% endblock %}
