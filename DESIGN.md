@@ -41,3 +41,11 @@ Chaque événement reçoit un jeu (papier, encre, accent) et un motif d'impressi
 - Pas d'étape de build : une feuille de style (`public/css/app.css`), deux petits scripts (`waiting-room.js`, `booking.js`).
 - Les pages en cache partagé (accueil, événement, « Comment ça marche ») ne contiennent aucune donnée propre au visiteur.
 - Les sélecteurs utilisés par les tests fonctionnels restent stables : `.event-card`, `.badge`, `.total`, `[data-position]`, `[data-state]`, `.waiting-room`.
+
+## Espace organisateur (mode « outil »)
+
+L'espace organisateur réutilise les feuilles, la typographie et les couleurs, mais pas le décor : ni affiches penchées, ni bandeaux. Les chiffres priment.
+
+- Tableaux `.bo-table` : nombres alignés à droite en chiffres tabulaires, colonnes de texte marquées `.is-text`. Sur mobile, le tableau de bord passe en fiches (`.bo-table--cards`, libellés tirés de `data-label`) ; les tableaux de détail défilent horizontalement.
+- Chiffres clés `.bo-figures` : grands nombres en Big Shoulders, libellé en petites capitales au-dessus.
+- Contrôle à l'entrée : verdict plein cadre lisible à un mètre, vert « valide », vermillon « refusé », jaune « erreur », doublé d'un symbole (✓ / ✕) pour ne pas reposer sur la seule couleur.

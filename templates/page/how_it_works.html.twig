@@ -67,6 +67,18 @@
             <p class="source"><a href="{{ repository }}src/Ticketing/StockReservation.php">StockReservation.php</a> · <a href="{{ repository }}src/MessageHandler/PublishAvailabilityHandler.php">PublishAvailabilityHandler.php</a></p>
         </section>
 
+        <section class="mechanism" aria-labelledby="m-controle">
+            <h2 id="m-controle">Un billet, une entrée</h2>
+            <p>À l'entrée, le QR code est vérifié par sa signature, puis le billet est marqué utilisé en une seule requête conditionnelle. Deux contrôleurs qui scannent la même capture d'écran au même instant&nbsp;: un seul voit «&nbsp;Billet valide&nbsp;».</p>
+            <p class="source"><a href="{{ repository }}src/Backoffice/TicketCheck.php">TicketCheck.php</a></p>
+        </section>
+
+        <section class="mechanism" aria-labelledby="m-traces">
+            <h2 id="m-traces">Voir où passe le temps</h2>
+            <p>Chaque requête produit une trace OpenTelemetry&nbsp;: ses requêtes SQL, et même l'e-mail envoyé ensuite par un autre processus, rattaché à la même trace. En cas de lenteur, on voit l'étape fautive au lieu de la deviner.</p>
+            <p class="source"><a href="{{ repository }}src/Observability">src/Observability</a> · <a href="{{ repository }}docs/adr/0007-back-office-api-et-observabilite.md">Décision d'architecture</a></p>
+        </section>
+
         <section class="mechanism" aria-labelledby="m-billets">
             <h2 id="m-billets">Des billets impossibles à imiter</h2>
             <p>Chaque billet porte un QR code signé (HMAC-SHA256)&nbsp;: le contrôle à l'entrée détecte une copie modifiée sans interroger le serveur.</p>

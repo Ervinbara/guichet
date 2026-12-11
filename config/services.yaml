@@ -21,6 +21,13 @@ services:
         factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', 'createConnection']
         arguments: ['%env(REDIS_URL)%']
 
+    # Traces OpenTelemetry (désactivées par défaut, voir TracerProviderFactory).
+    OpenTelemetry\API\Trace\TracerProviderInterface:
+        factory: ['@App\Observability\TracerProviderFactory', 'create']
+    OpenTelemetry\API\Trace\TracerInterface:
+        factory: ['@OpenTelemetry\API\Trace\TracerProviderInterface', 'getTracer']
+        arguments: ['guichet']
+
     App\Payment\PaymentGateway:
         factory: ['@App\Payment\PaymentGatewayFactory', 'create']
         arguments: ['%env(PAYMENT_GATEWAY)%']

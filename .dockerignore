@@ -5,6 +5,7 @@
 .phpunit.cache
 var
 vendor
+public/bundles
 docs
 docker/results
 compose*.yaml

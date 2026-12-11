@@ -109,4 +109,21 @@ final class PurchaseFlowTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(404);
     }
+
+    /** Régression : un jeton lié à la session ferait échouer tous les achats de la vente flash. */
+    public function testBookingFormUsesASessionlessCsrfToken(): void
+    {
+        $client = self::createClient();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::resetDatabase($em);
+        $event = self::createEvent($em);
+
+        $crawler = $client->request('GET', '/evenements/concert-test/reserver');
+        self::assertSame('csrf-token', $crawler->filter('input[name="form[_token]"]')->attr('value'));
+
+        $client->request('POST', '/evenements/concert-test/reserver', [
+            'form' => ['qty_'.self::category($event, 'Fosse')->getId() => '1', 'qty_'.self::category($event, 'VIP')->getId() => '0', 'email' => 'sans-session@example.com', '_token' => 'csrf-token'],
+        ], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseRedirects();
+    }
 }

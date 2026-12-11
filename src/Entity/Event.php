@@ -23,6 +23,11 @@ class Event
     #[ORM\Column(options: ['default' => false])]
     private bool $waitingRoomEnabled = false;
 
+    /** Organisateur propriétaire. Nullable : les événements créés avant les comptes n'en ont pas. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Organizer $organizer = null;
+
     /** @var Collection<int, TicketCategory> */
     #[ORM\OneToMany(targetEntity: TicketCategory::class, mappedBy: 'event', cascade: ['persist'])]
     #[ORM\OrderBy(['priceCents' => 'DESC'])]
@@ -56,6 +61,27 @@ class Event
     public function enableWaitingRoom(): void
     {
         $this->waitingRoomEnabled = true;
+    }
+
+    public function setOrganizer(?Organizer $organizer): void
+    {
+        $this->organizer = $organizer;
+    }
+
+    public function getOrganizer(): ?Organizer
+    {
+        return $this->organizer;
+    }
+
+    /** Modification des informations publiques (le stock se modifie à part, voir CategoryQuota). */
+    public function update(string $name, string $venue, string $city, \DateTimeImmutable $startsAt, string $description, bool $waitingRoom): void
+    {
+        $this->name = $name;
+        $this->venue = $venue;
+        $this->city = $city;
+        $this->startsAt = $startsAt;
+        $this->description = $description;
+        $this->waitingRoomEnabled = $waitingRoom;
     }
 
     public function isWaitingRoomEnabled(): bool

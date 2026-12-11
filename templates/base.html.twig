@@ -17,6 +17,8 @@
             <nav class="site-nav" aria-label="Navigation principale">
                 <a href="{{ path('event_index') }}">À l'affiche</a>
                 <a href="{{ path('how_it_works') }}">Comment ça marche</a>
+                {# Lien fixe, sans lire la session : les pages publiques restent en cache partagé. #}
+                <a href="{{ path('organizer_dashboard') }}">Organisateurs</a>
             </nav>
         </header>
         <main id="contenu" class="page">

@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block body_class %}backoffice{% endblock %}
+
+{% block body %}
+    <div class="bo-bar">
+        <p class="bo-who">
+            {{ app.user.name }}
+            {% if app.user.admin %}<span class="bo-role">Administrateur</span>{% endif %}
+        </p>
+        <nav class="bo-nav" aria-label="Espace organisateur">
+            <a href="{{ path('organizer_dashboard') }}"{% if app.current_route == 'organizer_dashboard' %} aria-current="page"{% endif %}>Mes événements</a>
+            <a href="{{ path('organizer_event_new') }}"{% if app.current_route == 'organizer_event_new' %} aria-current="page"{% endif %}>Nouvel événement</a>
+            <form method="post" action="{{ path('organizer_logout') }}">
+                <button type="submit" class="bo-link">Déconnexion</button>
+            </form>
+        </nav>
+    </div>
+    {% for type, messages in app.flashes %}
+        {% for message in messages %}
+            <p class="note {{ type == 'success' ? 'note--ok' : 'note--warn' }} bo-flash" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+    {% block content %}{% endblock %}
+{% endblock %}

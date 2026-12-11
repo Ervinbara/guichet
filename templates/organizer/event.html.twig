@@ -1,0 +1,90 @@
+{% extends 'organizer/_layout.html.twig' %}
+
+{% block title %}{{ event.name }} · Ventes{% endblock %}
+
+{% block content %}
+    {% set sold = report.categories|reduce((sum, c) => sum + c.sold, 0) %}
+    {% set quota = report.categories|reduce((sum, c) => sum + c.quota, 0) %}
+    {% set revenue = report.categories|reduce((sum, c) => sum + c.revenue, 0) %}
+    {% set scanned = report.categories|reduce((sum, c) => sum + c.scanned, 0) %}
+    <section class="sheet">
+        <header class="notice-head {{ poster_classes(event) }}">
+            <h1 class="notice-head-title">{{ event.name }}</h1>
+            <p class="notice-head-date">{{ event.startsAt|date_fr }} · {{ event.startsAt|time_fr }} · {{ event.venue }}, {{ event.city }}</p>
+        </header>
+        <div class="bo-toolbar">
+            <a class="button" href="{{ path('organizer_scan', {id: event.id}) }}">Contrôler les billets</a>
+            <a class="button button--ghost" href="{{ path('organizer_event_edit', {id: event.id}) }}">Modifier</a>
+            <a class="bo-external" href="{{ path('event_show', {slug: event.slug}) }}">Page publique</a>
+        </div>
+
+        <dl class="bo-figures">
+            <div><dt>Places vendues</dt><dd>{{ sold|number_fr }}<small> / {{ quota|number_fr }}</small></dd></div>
+            <div><dt>Recette</dt><dd>{{ revenue|price }}</dd></div>
+            <div><dt>Entrées contrôlées</dt><dd>{{ scanned|number_fr }}<small> / {{ sold|number_fr }}</small></dd></div>
+            <div><dt>Paniers en cours de paiement</dt><dd>{{ (report.statuses.pending ?? 0)|number_fr }}</dd></div>
+        </dl>
+
+        <h2 class="sheet-title">Par catégorie</h2>
+        <div class="table-scroll">
+            <table class="bo-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Prix</th>
+                        <th scope="col">Places</th>
+                        <th scope="col">Vendues</th>
+                        <th scope="col">En cours de paiement</th>
+                        <th scope="col">Restantes</th>
+                        <th scope="col">Recette</th>
+                        <th scope="col">Entrées</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in report.categories %}
+                        <tr>
+                            <th scope="row">{{ c.name }}</th>
+                            <td>{{ c.price|price }}</td>
+                            <td>{{ c.quota|number_fr }}</td>
+                            <td>{{ c.sold|number_fr }}</td>
+                            <td>{{ max(c.reserved - c.sold, 0)|number_fr }}</td>
+                            <td>{{ max(c.quota - c.reserved, 0)|number_fr }}</td>
+                            <td>{{ c.revenue|price }}</td>
+                            <td>{{ c.scanned|number_fr }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="sheet-title">Dernières commandes</h2>
+        {% if orders is empty %}
+            <p class="note">Aucune commande pour l'instant.</p>
+        {% else %}
+            <div class="table-scroll">
+                <table class="bo-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Référence</th>
+                            <th scope="col" class="is-text">Acheteur</th>
+                            <th scope="col" class="is-text">Statut</th>
+                            <th scope="col">Montant</th>
+                            <th scope="col">Passée le</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <th scope="row"><code>{{ order.reference }}</code></th>
+                                <td class="is-text">{{ order.email }}</td>
+                                <td class="is-text"><span class="badge badge-{{ order.status.value }}">{{ order.status.label }}</span></td>
+                                <td>{{ order.totalCents|price }}</td>
+                                <td>{{ order.createdAt|date_fr }} · {{ order.createdAt|time_fr }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,51 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    providers:
+        organizers:
+            entity: { class: App\Entity\Organizer, property: email }
+
+    role_hierarchy:
+        ROLE_ADMIN: ROLE_ORGANIZER
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        # API publique en lecture seule : aucune session, réponses en cache partagé.
+        api:
+            pattern: ^/api(/|$)
+            stateless: true
+            security: false
+        main:
+            # Paresseux : les pages publiques ne lisent jamais la session, elles restent
+            # donc en cache partagé. Seul l'espace organisateur démarre une session.
+            lazy: true
+            provider: organizers
+            form_login:
+                login_path: organizer_login
+                check_path: organizer_login
+                default_target_path: organizer_dashboard
+                enable_csrf: true
+                username_parameter: email
+                password_parameter: password
+            # 5 essais par minute et par adresse e-mail + IP, contre le devinage de mots de passe.
+            login_throttling:
+                max_attempts: 5
+            logout:
+                path: organizer_logout
+                target: organizer_login
+
+    access_control:
+        - { path: ^/organisateur/connexion$, roles: PUBLIC_ACCESS }
+        - { path: ^/organisateur, roles: ROLE_ORGANIZER }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

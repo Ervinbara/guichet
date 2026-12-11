@@ -41,6 +41,19 @@ class TicketCategory
         }
     }
 
+    /**
+     * Le nom et le prix se modifient librement : les commandes passées gardent le prix
+     * figé sur leurs lignes. Le quota, lui, se modifie par CategoryQuota (requête atomique).
+     */
+    public function describe(string $name, int $priceCents): void
+    {
+        if ($priceCents < 0) {
+            throw new \InvalidArgumentException('Le prix doit être positif.');
+        }
+        $this->name = $name;
+        $this->priceCents = $priceCents;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

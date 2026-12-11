@@ -1,0 +1,32 @@
+{% extends 'organizer/_layout.html.twig' %}
+
+{% block title %}Contrôle · {{ event.name }}{% endblock %}
+
+{% block content %}
+    <p class="back"><a href="{{ path('organizer_event', {id: event.id}) }}">{{ event.name }}</a></p>
+    <section class="sheet sheet--form scan" data-scan="{{ path('organizer_scan_check', {id: event.id}) }}" data-csrf="{{ csrf_token('scan') }}">
+        <h1 class="sheet-heading">Contrôle à l'entrée</h1>
+        <p class="note">{{ event.name }} · {{ event.startsAt|date_fr }} · {{ event.startsAt|time_fr }}. Chaque billet n'entre qu'une fois, même scanné au même instant à deux portes.</p>
+
+        <div class="scan-verdict" data-scan-verdict data-state="idle" role="status" aria-live="assertive">
+            <p class="scan-verdict-title" data-scan-title>Prêt</p>
+            <p class="scan-verdict-detail" data-scan-detail>Scannez un QR code ou collez son contenu.</p>
+        </div>
+
+        <div class="scan-camera" data-scan-camera hidden>
+            <video data-scan-video playsinline muted></video>
+            <button type="button" class="button button--ghost" data-scan-stop>Arrêter la caméra</button>
+        </div>
+        <button type="button" class="button button--wide" data-scan-start hidden>Scanner avec la caméra</button>
+
+        <form class="scan-manual" data-scan-form>
+            <div class="field">
+                <label for="scan-payload">Contenu du QR code</label>
+                <input type="text" id="scan-payload" name="payload" autocomplete="off" spellcheck="false" placeholder="GCH1.…" required>
+            </div>
+            <button type="submit" class="button button--ghost">Vérifier</button>
+        </form>
+        <p class="note" data-scan-nocamera hidden>Ce navigateur ne sait pas lire les QR codes avec la caméra&nbsp;: utilisez un lecteur externe, qui saisit le contenu dans le champ ci-dessus.</p>
+    </section>
+    <script src="{{ asset('js/scan.js') }}" defer></script>
+{% endblock %}

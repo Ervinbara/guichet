@@ -1,0 +1,46 @@
+{% extends 'organizer/_layout.html.twig' %}
+
+{% block title %}Mes événements{% endblock %}
+
+{% block content %}
+    <section class="sheet">
+        <div class="bo-head">
+            <h1 class="sheet-heading">Mes événements</h1>
+            <a class="button" href="{{ path('organizer_event_new') }}">Nouvel événement</a>
+        </div>
+        {% if events is empty %}
+            <p class="note">Aucun événement pour l'instant. Créez le premier&nbsp;: la billetterie ouvre dès l'enregistrement.</p>
+        {% else %}
+            <div class="table-scroll">
+                <table class="bo-table bo-table--cards">
+                    <thead>
+                        <tr>
+                            <th scope="col">Événement</th>
+                            <th scope="col" class="is-text">Date</th>
+                            <th scope="col">Places vendues</th>
+                            <th scope="col">Recette</th>
+                            <th scope="col">Entrées</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                            {% set s = summaries[event.id] %}
+                            <tr>
+                                <th scope="row"><a href="{{ path('organizer_event', {id: event.id}) }}">{{ event.name }}</a><span class="bo-sub">{{ event.venue }}, {{ event.city }}</span></th>
+                                <td class="is-text" data-label="Date"><span>{{ event.startsAt|date_fr }}<span class="bo-sub">{{ event.startsAt|time_fr }}</span></span></td>
+                                <td data-label="Places vendues">
+                                    {{ s.sold|number_fr }} / {{ s.quota|number_fr }}
+                                    <meter class="bo-meter" min="0" max="{{ max(s.quota, 1) }}" value="{{ s.sold }}">{{ s.quota ? (100 * s.sold / s.quota)|round ~ ' %' }}</meter>
+                                </td>
+                                <td data-label="Recette">{{ s.revenue|price }}</td>
+                                <td data-label="Entrées">{{ s.scanned|number_fr }}</td>
+                                <td class="bo-actions"><a href="{{ path('organizer_scan', {id: event.id}) }}">Contrôler</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

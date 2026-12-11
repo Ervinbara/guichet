@@ -126,7 +126,10 @@ final class EventController extends AbstractController
     /** @return FormInterface<mixed> */
     private function buildOrderForm(Event $event): FormInterface
     {
-        $builder = $this->createFormBuilder();
+        // Jeton CSRF sans session (vérifié par l'en-tête Origin, voir csrf.yaml) : sous une
+        // vente flash, aucun acheteur ne doit dépendre d'une session côté serveur. Explicite,
+        // car Symfony n'applique l'identifiant par défaut qu'aux classes de formulaire.
+        $builder = $this->createFormBuilder(options: ['csrf_token_id' => 'submit']);
 
         // Le formulaire ne vérifie PAS le stock : entre l'affichage et l'envoi, il peut changer.
         // Seule la réservation atomique (Checkout) fait foi ; ici on borne juste la saisie.

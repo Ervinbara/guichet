@@ -22,6 +22,10 @@ x-app: &app
     MERCURE_JWT_SECRET: &mercure-key ${MERCURE_JWT_SECRET:-dev-only-mercure-secret-change-me-in-production-0123456789}
     MERCURE_PUBLISHER_JWT_KEY: *mercure-key
     MERCURE_SUBSCRIBER_JWT_KEY: *mercure-key
+    # Traces OpenTelemetry envoyées à Jaeger : http://localhost:16686
+    # (GUICHET_TRACING_DISABLED=true pour les couper ; nom distinct de la variable du .env de Symfony)
+    OTEL_SDK_DISABLED: ${GUICHET_TRACING_DISABLED:-false}
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
   depends_on:
     database: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -71,6 +75,11 @@ services:
   mailer:
     image: axllent/mailpit:v1.27
     ports: ['127.0.0.1:8025:8025']
+
+  # Traces : une requête, ses requêtes SQL et les messages qu'elle déclenche sur http://localhost:16686
+  jaeger:
+    image: jaegertracing/jaeger:2.13.0
+    ports: ['127.0.0.1:16686:16686']
 
   redis:
     image: redis:7-alpine

@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Espace organisateur{% endblock %}
+
+{% block body %}
+    <section class="sheet sheet--narrow">
+        <h1 class="sheet-heading">Espace organisateur</h1>
+        <p class="note">Créez vos événements, suivez les ventes en temps réel et contrôlez les billets à l'entrée.</p>
+        <form method="post" action="{{ path('organizer_login') }}" class="login-form">
+            {% if error %}
+                <p class="note note--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+            {% endif %}
+            <div class="field">
+                <label for="email">E-mail</label>
+                <input type="email" id="email" name="email" value="{{ last_email }}" autocomplete="username" required autofocus>
+            </div>
+            <div class="field">
+                <label for="password">Mot de passe</label>
+                <input type="password" id="password" name="password" autocomplete="current-password" required>
+            </div>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <button type="submit" class="button button--wide">Se connecter</button>
+        </form>
+        {% if demo_accounts %}
+            <div class="demo-accounts">
+                <h2 class="sheet-title">Comptes de démonstration</h2>
+                <p>Mot de passe commun&nbsp;: <code>guichet-demo</code></p>
+                <ul>
+                    <li><code>scene@guichet.test</code>&nbsp;: Nuit Électro et Conférence PHP</li>
+                    <li><code>theatre@guichet.test</code>&nbsp;: Le Misanthrope</li>
+                    <li><code>admin@guichet.test</code>&nbsp;: tous les événements</li>
+                </ul>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,19 @@
+api_platform:
+    title: Guichet · API publique
+    description: |
+        Catalogue des événements à venir et places disponibles, en lecture seule.
+        Les réponses restent 2 secondes en cache partagé, comme les pages du site.
+    version: 1.0.0
+    mapping:
+        paths: ['%kernel.project_dir%/src/ApiResource']
+    formats:
+        jsonld: ['application/ld+json']
+        json: ['application/json']
+    docs_formats:
+        jsonld: ['application/ld+json']
+        jsonopenapi: ['application/vnd.openapi+json']
+        html: ['text/html']
+    defaults:
+        stateless: true
+        cache_headers:
+            vary: ['Content-Type', 'Accept', 'Origin']

@@ -7,11 +7,16 @@
         "php": ">=8.3",
         "ext-ctype": "*",
         "ext-iconv": "*",
+        "api-platform/doctrine-orm": "^5.0",
+        "api-platform/symfony": "^5.0",
         "doctrine/doctrine-bundle": "^2.19",
         "doctrine/doctrine-migrations-bundle": "^3.7",
         "doctrine/orm": "^3.8",
         "dompdf/dompdf": "^3.1",
         "endroid/qr-code": "^6.0",
+        "nyholm/psr7": "^1.8",
+        "open-telemetry/exporter-otlp": "^1.7",
+        "open-telemetry/sdk": "^1.19",
         "stripe/stripe-php": "^23.1",
         "symfony/asset": "7.4.*",
         "symfony/clock": "7.4.*",
@@ -31,6 +36,7 @@
         "symfony/redis-messenger": "7.4.*",
         "symfony/runtime": "7.4.*",
         "symfony/scheduler": "7.4.*",
+        "symfony/security-bundle": "7.4.*",
         "symfony/security-csrf": "7.4.*",
         "symfony/twig-bundle": "7.4.*",
         "symfony/uid": "7.4.*",
@@ -43,7 +49,8 @@
         "allow-plugins": {
             "php-http/discovery": true,
             "symfony/flex": true,
-            "symfony/runtime": true
+            "symfony/runtime": true,
+            "tbachert/spi": false
         },
         "bump-after-update": true,
         "sort-packages": true

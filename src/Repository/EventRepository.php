@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Event;
+use App\Entity\Organizer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -40,5 +41,21 @@ class EventRepository extends ServiceEntityRepository
             ->setParameter('slug', $slug)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Événements gérés par un organisateur (tous pour un administrateur), du plus proche au plus lointain.
+     *
+     * @return list<Event>
+     */
+    public function findManagedBy(Organizer $organizer): array
+    {
+        $qb = $this->createQueryBuilder('e')->orderBy('e.startsAt', 'ASC');
+        if (!$organizer->isAdmin()) {
+            $qb->where('e.organizer = :organizer')->setParameter('organizer', $organizer);
+        }
+
+        /** @var list<Event> */
+        return $qb->getQuery()->getResult();
     }
 }

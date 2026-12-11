@@ -31,7 +31,8 @@ ENV APP_ENV=dev
 COPY composer.json composer.lock symfony.lock ./
 RUN composer install --no-interaction --no-progress --no-scripts --prefer-dist
 COPY . .
-RUN composer dump-autoload && bin/console cache:warmup
+# Fichiers publics des bundles (interface Swagger de l'API) copiés dans public/bundles.
+RUN composer dump-autoload && bin/console cache:warmup && bin/console assets:install public
 
 # ---------- Production ----------
 FROM base AS prod
@@ -43,6 +44,7 @@ RUN composer install --no-dev --no-interaction --no-progress --no-scripts --pref
 COPY . .
 RUN composer dump-autoload --no-dev --classmap-authoritative \
     && bin/console cache:warmup \
+    && bin/console assets:install public \
     && rm -rf tests benchmarks \
     && chown -R www-data:www-data var /data /config
 USER www-data

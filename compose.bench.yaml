@@ -10,10 +10,14 @@ services:
       FRANKENPHP_CONFIG: ${FRANKENPHP_CONFIG:-}
       # k6 simule des acheteurs d'adresses différentes via X-Forwarded-For.
       SYMFONY_TRUSTED_PROXIES: private_ranges
+      # Mesuré sans traçage ; BENCH_TRACING_DISABLED=false (avec --profile tracing) pour mesurer son coût.
+      OTEL_SDK_DISABLED: ${BENCH_TRACING_DISABLED:-true}
     tmpfs: ['/tmp']
   scheduler: !reset null
   worker: !reset null
   mailer: !reset null
+  jaeger:
+    profiles: [tracing]
   database:
     cpus: ${DB_CPUS:-4}
     # Données en mémoire : on mesure l'application, pas le disque du poste.

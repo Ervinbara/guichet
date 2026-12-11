@@ -1,0 +1,48 @@
+{% extends 'organizer/_layout.html.twig' %}
+
+{% block title %}{{ event ? 'Modifier · ' ~ event.name : 'Nouvel événement' }}{% endblock %}
+
+{% macro category_row(row) %}
+    <fieldset class="bo-category" data-category>
+        <legend class="visually-hidden">Catégorie de places</legend>
+        {{ form_widget(row.id) }}
+        <div class="field">{{ form_label(row.name) }}{{ form_widget(row.name) }}{{ form_errors(row.name) }}</div>
+        <div class="field">{{ form_label(row.priceCents) }}{{ form_widget(row.priceCents) }}{{ form_errors(row.priceCents) }}</div>
+        <div class="field">{{ form_label(row.quota) }}{{ form_widget(row.quota) }}{{ form_errors(row.quota) }}</div>
+    </fieldset>
+{% endmacro %}
+
+{% block content %}
+    <section class="sheet sheet--form">
+        <h1 class="sheet-heading">{{ event ? 'Modifier l\'événement' : 'Nouvel événement' }}</h1>
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'bo-form'}}) }}
+            {% if form.vars.errors|length %}<div class="note note--error" role="alert">{{ form_errors(form) }}</div>{% endif %}
+            <div class="field">{{ form_label(form.name) }}{{ form_widget(form.name) }}{{ form_errors(form.name) }}</div>
+            <div class="bo-two">
+                <div class="field">{{ form_label(form.venue) }}{{ form_widget(form.venue) }}{{ form_errors(form.venue) }}</div>
+                <div class="field">{{ form_label(form.city) }}{{ form_widget(form.city) }}{{ form_errors(form.city) }}</div>
+            </div>
+            <div class="field">{{ form_label(form.startsAt) }}{{ form_widget(form.startsAt) }}{{ form_errors(form.startsAt) }}</div>
+            <div class="field">{{ form_label(form.description) }}{{ form_widget(form.description) }}{{ form_errors(form.description) }}</div>
+            <div class="field field--check">
+                {{ form_widget(form.waitingRoom) }}{{ form_label(form.waitingRoom) }}
+                <p class="note">{{ form.waitingRoom.vars.help }}</p>
+            </div>
+
+            <h2 class="sheet-title">Places</h2>
+            {% if event %}
+                <p class="note">Vous pouvez ajouter des places à tout moment. Pour en retirer, le nouveau nombre ne peut pas descendre sous les places déjà vendues ou en cours de paiement.</p>
+            {% endif %}
+            {{ form_errors(form.categories) }}
+            <div class="bo-categories" data-categories data-prototype="{{ _self.category_row(form.categories.vars.prototype)|e('html_attr') }}" data-index="{{ form.categories|length }}">
+                {% for row in form.categories %}{{ _self.category_row(row) }}{% endfor %}
+            </div>
+            <button type="button" class="button button--ghost" data-add-category>Ajouter une catégorie</button>
+            {% do form.categories.setRendered %}
+            {% do form.waitingRoom.setRendered %}
+
+            <button type="submit" class="button button--wide">{{ event ? 'Enregistrer' : 'Créer et ouvrir la billetterie' }}</button>
+        {{ form_end(form) }}
+    </section>
+    <script src="{{ asset('js/event-form.js') }}" defer></script>
+{% endblock %}

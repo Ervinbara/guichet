@@ -2,6 +2,12 @@ framework:
     messenger:
         failure_transport: failed
 
+        buses:
+            messenger.bus.default:
+                middleware:
+                    # Le contexte de trace part avec chaque message (voir MessengerTracingMiddleware).
+                    - App\Observability\MessengerTracingMiddleware
+
         transports:
             # File principale dans PostgreSQL, sur la même connexion que les commandes :
             # un message envoyé pendant une transaction n'existe que si elle est validée (« outbox »).
