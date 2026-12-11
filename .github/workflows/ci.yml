@@ -18,7 +18,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: intl, gd, pdo_sqlite
+          extensions: intl, gd, pdo_sqlite, redis
           coverage: none
       - uses: ramsey/composer-install@v3
       - run: bin/console cache:warmup --env=dev
@@ -32,6 +32,11 @@ jobs:
       matrix:
         database: [sqlite, postgres]
     services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
       postgres:
         image: postgres:16-alpine
         env:
@@ -46,7 +51,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: intl, gd, pdo_sqlite, pdo_pgsql
+          extensions: intl, gd, pdo_sqlite, pdo_pgsql, redis
           coverage: none
       - uses: ramsey/composer-install@v3
       - name: Utiliser PostgreSQL
@@ -91,3 +96,11 @@ jobs:
       - run: bin/console doctrine:schema:validate
       - run: bin/console doctrine:fixtures:load --no-interaction
       - run: bin/console doctrine:migrations:migrate first --no-interaction
+
+  flash-sale:
+    name: Vente flash sous k6 (image de production)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Version réduite du banc : le script échoue en cas de survente ou d'erreur serveur.
+      - run: VISITORS=500 QUOTA=300 benchmarks/run.sh sale

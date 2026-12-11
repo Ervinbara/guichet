@@ -10,21 +10,32 @@ use App\Repository\EventRepository;
 use App\Ticketing\Checkout;
 use App\Ticketing\Exception\InvalidCartException;
 use App\Ticketing\Exception\SoldOutException;
+use App\WaitingRoom\WaitingRoom;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\Cache;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Constraints as Assert;
 
 final class EventController extends AbstractController
 {
+    /*
+     * Pages publiques identiques pour tous : en cache partagé 2 secondes. Même avec des milliers
+     * de visiteurs par seconde, la base ne les calcule qu'une fois toutes les 2 secondes.
+     * Les disponibilités affichées sont donc indicatives ; seule la réservation fait foi.
+     */
     #[Route('/', name: 'event_index', methods: ['GET'])]
+    #[Cache(public: true, maxage: 0, smaxage: 2, staleWhileRevalidate: 10)]
     public function index(EventRepository $events, ClockInterface $clock): Response
     {
         return $this->render('event/index.html.twig', [
@@ -32,10 +43,48 @@ final class EventController extends AbstractController
         ]);
     }
 
-    #[Route('/evenements/{slug}', name: 'event_show', methods: ['GET', 'POST'])]
-    public function show(string $slug, Request $request, EventRepository $events, Checkout $checkout, PaymentGateway $paymentGateway, EntityManagerInterface $em): Response
+    #[Route('/evenements/{slug}', name: 'event_show', methods: ['GET'])]
+    #[Cache(public: true, maxage: 0, smaxage: 2, staleWhileRevalidate: 10)]
+    public function show(string $slug, EventRepository $events): Response
     {
+        return $this->render('event/show.html.twig', [
+            'event' => $events->findOneWithCategories($slug) ?? throw $this->createNotFoundException(),
+        ]);
+    }
+
+    #[Route('/evenements/{slug}/reserver', name: 'event_book', methods: ['GET', 'POST'])]
+    public function book(
+        string $slug,
+        Request $request,
+        EventRepository $events,
+        Checkout $checkout,
+        PaymentGateway $paymentGateway,
+        EntityManagerInterface $em,
+        WaitingRoom $waitingRoom,
+        #[Autowire(service: 'limiter.checkout_ip')] RateLimiterFactoryInterface $checkoutLimiter,
+    ): Response {
+        if ($request->isMethod('POST')) {
+            $limit = $checkoutLimiter->create($request->getClientIp())->consume();
+            if (!$limit->isAccepted()) {
+                throw new TooManyRequestsHttpException(max(1, $limit->getRetryAfter()->getTimestamp() - time()));
+            }
+        }
+
         $event = $events->findOneWithCategories($slug) ?? throw $this->createNotFoundException();
+
+        $visitorId = null;
+        if ($event->isWaitingRoomEnabled()) {
+            $visitorId = WaitingRoomController::visitorId($request);
+            if (null === $visitorId || !$waitingRoom->isAdmitted($slug, $visitorId)) {
+                return $this->redirectToRoute('waiting_room', ['slug' => $slug], Response::HTTP_SEE_OTHER);
+            }
+            if (0 === $event->getRemainingSeats()) {
+                $waitingRoom->markSoldOut($slug);
+                $waitingRoom->leave($slug, $visitorId);
+
+                return $this->redirectToRoute('waiting_room', ['slug' => $slug], Response::HTTP_SEE_OTHER);
+            }
+        }
 
         $form = $this->buildOrderForm($event);
         $form->handleRequest($request);
@@ -50,6 +99,9 @@ final class EventController extends AbstractController
 
             try {
                 $order = $checkout->placeOrder($event, $quantities, \is_string($email) ? $email : '');
+                if (null !== $visitorId) {
+                    $waitingRoom->leave($slug, $visitorId);
+                }
 
                 return $this->redirect($paymentGateway->startPayment($order));
             } catch (InvalidCartException $e) {
@@ -61,11 +113,14 @@ final class EventController extends AbstractController
             }
         }
 
-        return $this->render('event/show.html.twig', [
+        return $this->render('event/book.html.twig', [
             'event' => $event,
             'form' => $form,
             'max_per_order' => Checkout::MAX_TICKETS_PER_ORDER,
-        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(
+            status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK,
+            headers: ['Cache-Control' => 'no-store'],
+        ));
     }
 
     /** @return FormInterface<mixed> */

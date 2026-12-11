@@ -9,25 +9,24 @@
     {% if event.description %}<p>{{ event.description }}</p>{% endif %}
 
     <section class="panel">
-        <h2>Réserver</h2>
-        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'order-form'}}) }}
-            {{ form_errors(form) }}
-            <table class="categories">
-                <thead><tr><th>Catégorie</th><th>Prix</th><th>Disponibles</th><th>Quantité</th></tr></thead>
-                <tbody>
-                {% for category in event.categories %}
-                    <tr class="{{ category.soldOut ? 'is-soldout' }}">
-                        <td>{{ category.name }}</td>
-                        <td>{{ category.priceCents|price }}</td>
-                        <td>{{ category.soldOut ? 'Complet' : category.available }}</td>
-                        <td>{{ form_widget(form['qty_' ~ category.id], {attr: {'aria-label': 'Quantité ' ~ category.name}}) }}</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            <p class="muted">{{ max_per_order }} places maximum par commande. Les places sont bloquées 30 minutes le temps du paiement.</p>
-            {{ form_row(form.email) }}
-            <button type="submit" class="button">Continuer vers le paiement</button>
-        {{ form_end(form) }}
+        <h2>Billets</h2>
+        <table class="categories">
+            <thead><tr><th>Catégorie</th><th>Prix</th><th>Disponibles</th></tr></thead>
+            <tbody>
+            {% for category in event.categories %}
+                <tr class="{{ category.soldOut ? 'is-soldout' }}">
+                    <td>{{ category.name }}</td>
+                    <td>{{ category.priceCents|price }}</td>
+                    <td>{{ category.soldOut ? 'Complet' : category.available }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if event.remainingSeats == 0 %}
+            <p class="alert alert-warning">Complet pour le moment. Les places non payées reviennent en vente au bout de 30 minutes.</p>
+        {% else %}
+            <a class="button" href="{{ path(event.waitingRoomEnabled ? 'waiting_room' : 'event_book', {slug: event.slug}) }}">Réserver</a>
+            {% if event.waitingRoomEnabled %}<p class="muted">Forte affluence : une file d'attente peut s'afficher avant la réservation.</p>{% endif %}
+        {% endif %}
     </section>
 {% endblock %}

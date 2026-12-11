@@ -27,7 +27,9 @@ final class PurchaseFlowTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.event-card', 'Concert test');
 
-        $crawler = $client->clickLink('Concert test');
+        $client->clickLink('Concert test');
+        self::assertResponseIsSuccessful();
+        $crawler = $client->clickLink('Réserver');
         self::assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('Continuer vers le paiement')->form();
@@ -62,7 +64,7 @@ final class PurchaseFlowTest extends WebTestCase
         $event = self::createEvent($em, fosseQuota: 2);
         $fosse = self::category($event, 'Fosse');
 
-        $crawler = $client->request('GET', '/evenements/concert-test');
+        $crawler = $client->request('GET', '/evenements/concert-test/reserver');
         $form = $crawler->selectButton('Continuer vers le paiement')->form();
 
         // Quelqu'un achète les 2 dernières places pendant que notre acheteur remplit le formulaire.
@@ -85,7 +87,7 @@ final class PurchaseFlowTest extends WebTestCase
         self::resetDatabase($em);
         $event = self::createEvent($em);
 
-        $crawler = $client->request('GET', '/evenements/concert-test');
+        $crawler = $client->request('GET', '/evenements/concert-test/reserver');
         $form = $crawler->selectButton('Continuer vers le paiement')->form();
         $form['form[qty_'.self::category($event, 'Fosse')->getId().']'] = '1';
         $form['form[email]'] = 'lent@example.com';

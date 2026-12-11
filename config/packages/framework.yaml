@@ -8,6 +8,12 @@ framework:
     #esi: true
     #fragments: true
 
+when@prod:
+    framework:
+        # Cache HTTP partagé de Symfony, devant l'application. En-tête X-Symfony-Cache : fresh, stale, miss...
+        http_cache:
+            trace_level: short
+
 when@test:
     framework:
         test: true

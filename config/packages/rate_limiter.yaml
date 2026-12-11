@@ -1,0 +1,21 @@
+framework:
+    rate_limiter:
+        # Envois du formulaire de commande : large pour un humain, bloquant pour un robot.
+        checkout_ip:
+            policy: sliding_window
+            limit: 10
+            interval: 1 minute
+        # Nouvelles places dans la file : empêche d'en accumuler des centaines depuis une adresse.
+        queue_join_ip:
+            policy: sliding_window
+            limit: 30
+            interval: 1 minute
+
+when@prod:
+    framework:
+        cache:
+            pools:
+                # Compteurs partagés entre tous les serveurs.
+                cache.rate_limiter:
+                    adapter: cache.adapter.redis
+                    provider: '%env(REDIS_URL)%'

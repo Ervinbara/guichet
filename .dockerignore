@@ -1,0 +1,11 @@
+.git
+.github
+.env.local
+.env.*.local
+.phpunit.cache
+var
+vendor
+docs
+docker/results
+compose*.yaml
+Dockerfile

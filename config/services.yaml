@@ -16,6 +16,11 @@ services:
             - '../src/Entity/'
             - '../src/Kernel.php'
 
+    app.redis:
+        class: Redis
+        factory: ['Symfony\Component\Cache\Adapter\RedisAdapter', 'createConnection']
+        arguments: ['%env(REDIS_URL)%']
+
     App\Payment\PaymentGateway:
         factory: ['@App\Payment\PaymentGatewayFactory', 'create']
         arguments: ['%env(PAYMENT_GATEWAY)%']

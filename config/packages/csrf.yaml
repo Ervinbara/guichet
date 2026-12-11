@@ -9,3 +9,5 @@ framework:
             - submit
             - authenticate
             - logout
+            # Aucun jeton en session : n'importe quel serveur peut répondre à n'importe quel acheteur.
+            - fake-payment

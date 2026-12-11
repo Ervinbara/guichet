@@ -8,8 +8,9 @@ use App\Entity\Event;
 use App\Entity\TicketCategory;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Psr\Cache\CacheItemPoolInterface;
 
-/** Recrée un schéma vierge avant chaque test : les tests restent indépendants les uns des autres. */
+/** Recrée un état vierge avant chaque test : les tests restent indépendants les uns des autres. */
 trait ResetsDatabase
 {
     protected static function resetDatabase(EntityManagerInterface $em): void
@@ -18,6 +19,11 @@ trait ResetsDatabase
         $tool = new SchemaTool($em);
         $tool->dropSchema($metadata);
         $tool->createSchema($metadata);
+
+        // Les compteurs de limitation de débit survivent aux requêtes : on repart aussi de zéro.
+        $counters = self::getContainer()->get('cache.rate_limiter');
+        self::assertInstanceOf(CacheItemPoolInterface::class, $counters);
+        $counters->clear();
     }
 
     protected static function createEvent(EntityManagerInterface $em, int $fosseQuota = 100, int $vipQuota = 10): Event

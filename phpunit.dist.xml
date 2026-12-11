@@ -14,6 +14,9 @@
         <ini name="display_errors" value="1" />
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
+        <env name="APP_ENV" value="test" force="true" />
+        <!-- Petite file, pour tester facilement une salle d'attente pleine. -->
+        <env name="WAITING_ROOM_CAPACITY" value="2" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
     </php>
 

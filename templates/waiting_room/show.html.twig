@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}File d'attente{% endblock %}
+
+{% block head %}<noscript><meta http-equiv="refresh" content="10"></noscript>{% endblock %}
+
+{% block body %}
+    <h1>{{ event.name }}</h1>
+    <section class="panel waiting-room"
+             data-waiting-room="{{ path('waiting_room_status', {slug: event.slug}) }}"
+             data-enter="{{ path('waiting_room', {slug: event.slug}) }}"
+             data-retry-after="{{ status.retryAfterSeconds }}">
+        <div data-state="waiting" {{ status.state.value != 'waiting' ? 'hidden' }}>
+            <h2>Vous êtes dans la file d'attente</h2>
+            <p>Votre position</p>
+            <p class="total" data-position aria-live="polite">{{ status.position }}</p>
+            <p class="muted">Gardez cette page ouverte : la réservation s'ouvrira toute seule. Si vous la fermez plus de 30 secondes, vous perdez votre place.</p>
+        </div>
+        <div data-state="sold_out" {{ status.state.value != 'sold_out' ? 'hidden' }}>
+            <h2>Complet pour le moment</h2>
+            <p>Toutes les places sont réservées. Celles qui ne sont pas payées sous 30 minutes reviennent en vente : gardez cette page ouverte pour conserver votre rang.</p>
+            <p><a href="{{ path('event_index') }}">Voir les autres événements</a></p>
+        </div>
+    </section>
+    <script src="{{ asset('js/waiting-room.js') }}" defer></script>
+{% endblock %}

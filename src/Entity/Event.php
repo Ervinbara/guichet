@@ -19,6 +19,10 @@ class Event
     #[ORM\Column]
     private ?int $id = null;
 
+    /** Forte affluence attendue : les acheteurs passent par la salle d'attente virtuelle. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $waitingRoomEnabled = false;
+
     /** @var Collection<int, TicketCategory> */
     #[ORM\OneToMany(targetEntity: TicketCategory::class, mappedBy: 'event', cascade: ['persist'])]
     #[ORM\OrderBy(['priceCents' => 'DESC'])]
@@ -47,6 +51,16 @@ class Event
         $this->categories->add($category);
 
         return $category;
+    }
+
+    public function enableWaitingRoom(): void
+    {
+        $this->waitingRoomEnabled = true;
+    }
+
+    public function isWaitingRoomEnabled(): bool
+    {
+        return $this->waitingRoomEnabled;
     }
 
     public function getId(): ?int

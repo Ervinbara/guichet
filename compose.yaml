@@ -1,25 +1,60 @@
+# Environnement complet : docker compose up -d --build --wait
+# puis http://localhost:8080
+x-app: &app
+  build:
+    context: .
+    target: dev
+  image: guichet:dev
+  environment: &app-env
+    DATABASE_URL: postgresql://app:app@database:5432/app?serverVersion=16&charset=utf8
+    REDIS_URL: redis://redis:6379
+    LOCK_DSN: redis://redis:6379
+    WAITING_ROOM_CAPACITY: ${WAITING_ROOM_CAPACITY:-100}
+    PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
+    STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  depends_on:
+    database: { condition: service_healthy }
+    redis: { condition: service_healthy }
 
 services:
-###> doctrine/doctrine-bundle ###
-  database:
-    image: postgres:${POSTGRES_VERSION:-16}-alpine
+  app:
+    <<: *app
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-app}
-      # You should definitely change the password in production
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-!ChangeMe!}
-      POSTGRES_USER: ${POSTGRES_USER:-app}
+      <<: *app-env
+      RUN_MIGRATIONS: 1
+    ports: ['127.0.0.1:8080:8080']
+
+  # Tâches planifiées : libère les places des commandes non payées.
+  scheduler:
+    <<: *app
+    command: bin/console messenger:consume scheduler_default --time-limit=3600 --memory-limit=128M
+    restart: unless-stopped
+    healthcheck: { disable: true }
+    depends_on:
+      app: { condition: service_healthy }
+
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
     healthcheck:
-      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-app}", "-U", "${POSTGRES_USER:-app}"]
+      test: [CMD, pg_isready, -d, app, -U, app]
+      interval: 2s
       timeout: 5s
-      retries: 5
-      start_period: 60s
+      retries: 20
     volumes:
-      - database_data:/var/lib/postgresql/data:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
-      # - ./docker/db/data:/var/lib/postgresql/data:rw
-###< doctrine/doctrine-bundle ###
+      - database_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
 volumes:
-###> doctrine/doctrine-bundle ###
   database_data:
-###< doctrine/doctrine-bundle ###
