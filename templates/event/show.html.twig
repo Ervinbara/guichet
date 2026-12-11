@@ -3,30 +3,38 @@
 {% block title %}{{ event.name }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('event_index') }}">← Tous les événements</a></p>
-    <h1>{{ event.name }}</h1>
-    <p class="event-date">{{ event.startsAt|date('d/m/Y · H\\hi') }} · {{ event.venue }}, {{ event.city }}</p>
-    {% if event.description %}<p>{{ event.description }}</p>{% endif %}
-
-    <section class="panel">
-        <h2>Billets</h2>
-        <table class="categories">
-            <thead><tr><th>Catégorie</th><th>Prix</th><th>Disponibles</th></tr></thead>
-            <tbody>
-            {% for category in event.categories %}
-                <tr class="{{ category.soldOut ? 'is-soldout' }}">
-                    <td>{{ category.name }}</td>
-                    <td>{{ category.priceCents|price }}</td>
-                    <td>{{ category.soldOut ? 'Complet' : category.available }}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        {% if event.remainingSeats == 0 %}
-            <p class="alert alert-warning">Complet pour le moment. Les places non payées reviennent en vente au bout de 30 minutes.</p>
-        {% else %}
-            <a class="button" href="{{ path(event.waitingRoomEnabled ? 'waiting_room' : 'event_book', {slug: event.slug}) }}">Réserver</a>
-            {% if event.waitingRoomEnabled %}<p class="muted">Forte affluence : une file d'attente peut s'afficher avant la réservation.</p>{% endif %}
-        {% endif %}
-    </section>
+    <p class="back"><a href="{{ path('event_index') }}">Toutes les affiches</a></p>
+    <div class="event-layout">
+        <div class="event-poster">
+            {{ include('_partials/poster.html.twig', {event: event, heading: 'h1'}) }}
+        </div>
+        <section class="sheet event-sheet" aria-labelledby="tarifs">
+            <h2 id="tarifs" class="sheet-title">Tarifs</h2>
+            <dl class="event-facts">
+                <div><dt>Date</dt><dd>{{ event.startsAt|date_fr }}, {{ event.startsAt|time_fr }}</dd></div>
+                <div><dt>Lieu</dt><dd>{{ event.venue }}, {{ event.city }}</dd></div>
+            </dl>
+            <table class="tariffs">
+                <thead><tr><th scope="col">Catégorie</th><th scope="col">Prix</th><th scope="col">Restantes</th></tr></thead>
+                <tbody>
+                {% for category in event.categories %}
+                    <tr class="{{ category.soldOut ? 'is-soldout' }}">
+                        <th scope="row">{{ category.name }}</th>
+                        <td>{{ category.priceCents|price }}</td>
+                        <td>{{ category.soldOut ? 'Complet' : category.available|number_fr }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% if event.remainingSeats == 0 %}
+                <p class="note note--warn">Complet pour le moment. Les places non payées reviennent en vente au bout de 30&nbsp;minutes&nbsp;: repassez plus tard.</p>
+            {% else %}
+                <a class="button button--wide" href="{{ path(event.waitingRoomEnabled ? 'waiting_room' : 'event_book', {slug: event.slug}) }}">Réserver</a>
+                {% if event.waitingRoomEnabled %}
+                    <p class="note">Forte affluence attendue&nbsp;: une file d'attente peut s'afficher avant la réservation. Votre rang dépend de votre heure d'arrivée, pas du nombre d'actualisations.</p>
+                {% endif %}
+            {% endif %}
+            {% if event.description %}<p class="event-description">{{ event.description }}</p>{% endif %}
+        </section>
+    </div>
 {% endblock %}

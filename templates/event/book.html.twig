@@ -3,30 +3,35 @@
 {% block title %}Réserver · {{ event.name }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('event_show', {slug: event.slug}) }}">← {{ event.name }}</a></p>
-    <h1>{{ event.name }}</h1>
-    <p class="event-date">{{ event.startsAt|date('d/m/Y · H\\hi') }} · {{ event.venue }}, {{ event.city }}</p>
-
-    <section class="panel">
-        <h2>Réserver</h2>
-        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'order-form'}}) }}
-            {{ form_errors(form) }}
-            <table class="categories">
-                <thead><tr><th>Catégorie</th><th>Prix</th><th>Disponibles</th><th>Quantité</th></tr></thead>
-                <tbody>
+    <p class="back"><a href="{{ path('event_show', {slug: event.slug}) }}">{{ event.name }}</a></p>
+    <section class="sheet sheet--form">
+        <header class="notice-head {{ poster_classes(event) }}">
+            <h1 class="notice-head-title">{{ event.name }}</h1>
+            <p class="notice-head-date">{{ event.startsAt|date_fr }} · {{ event.startsAt|time_fr }} · {{ event.venue }}, {{ event.city }}</p>
+        </header>
+        {{ form_start(form, {attr: {novalidate: 'novalidate', class: 'order-form', 'data-order-form': ''}}) }}
+            {% if form.vars.errors|length %}<div class="note note--error" role="alert">{{ form_errors(form) }}</div>{% endif %}
+            <fieldset class="seats">
+                <legend class="sheet-title">Vos places</legend>
                 {% for category in event.categories %}
-                    <tr class="{{ category.soldOut ? 'is-soldout' }}">
-                        <td>{{ category.name }}</td>
-                        <td>{{ category.priceCents|price }}</td>
-                        <td>{{ category.soldOut ? 'Complet' : category.available }}</td>
-                        <td>{{ form_widget(form['qty_' ~ category.id], {attr: {'aria-label': 'Quantité ' ~ category.name}}) }}</td>
-                    </tr>
+                    {% set field = form['qty_' ~ category.id] %}
+                    <div class="seat-row{{ category.soldOut ? ' is-soldout' }}" data-price="{{ category.priceCents }}">
+                        <label class="seat-name" for="{{ field.vars.id }}">{{ category.name }}</label>
+                        <span class="seat-price">{{ category.priceCents|price }}</span>
+                        <span class="seat-left">{{ category.soldOut ? 'Complet' : category.available|number_fr ~ ' restantes' }}</span>
+                        {{ form_widget(field, {attr: {class: 'seat-qty'}}) }}
+                    </div>
                 {% endfor %}
-                </tbody>
-            </table>
-            <p class="muted">{{ max_per_order }} places maximum par commande. Les places sont bloquées 30 minutes le temps du paiement.</p>
-            {{ form_row(form.email) }}
-            <button type="submit" class="button">Continuer vers le paiement</button>
+                <p class="seat-sum" data-order-sum hidden>Total <strong data-order-total></strong></p>
+            </fieldset>
+            <p class="note">{{ max_per_order }} places maximum par commande. Vos places sont bloquées 30&nbsp;minutes, le temps du paiement&nbsp;; sans paiement, elles reviennent en vente.</p>
+            <div class="field">
+                {{ form_label(form.email) }}
+                {{ form_widget(form.email, {attr: {autocomplete: 'email', placeholder: 'vous@exemple.fr'}}) }}
+                {{ form_errors(form.email) }}
+            </div>
+            <button type="submit" class="button button--wide">Continuer vers le paiement</button>
         {{ form_end(form) }}
     </section>
+    <script src="{{ asset('js/booking.js') }}" defer></script>
 {% endblock %}

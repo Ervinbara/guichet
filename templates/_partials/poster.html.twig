@@ -1,0 +1,32 @@
+{# Affiche d'un événement. Variables : event, link (bool), heading ('h1' ou 'h2'). #}
+{% set remaining = event.remainingSeats %}
+{% set heading = heading|default('h2') %}
+<article class="poster {{ poster_classes(event) }}{{ link|default(false) ? ' poster--link' }}">
+    <div class="poster-art" aria-hidden="true"></div>
+    <p class="poster-date">
+        <time datetime="{{ event.startsAt|date('c') }}">{{ event.startsAt|date_fr }}<span class="poster-time"> · {{ event.startsAt|time_fr }}</span></time>
+    </p>
+    <{{ heading }} class="poster-title">
+        {%- if link|default(false) -%}
+            <a href="{{ path('event_show', {slug: event.slug}) }}">{{ event.name }}</a>
+        {%- else -%}
+            {{ event.name }}
+        {%- endif -%}
+    </{{ heading }}>
+    <p class="poster-venue">{{ event.venue }}<br>{{ event.city }}</p>
+    <p class="poster-foot">
+        {% if remaining == 0 %}
+            <span class="badge badge-soldout">Complet</span>
+        {% else %}
+            {% if event.lowestPriceCents is not null %}<span class="poster-price">dès <strong>{{ event.lowestPriceCents|price }}</strong></span>{% endif %}
+            <span class="badge">{{ remaining|number_fr }} place{{ remaining > 1 ? 's' }}</span>
+        {% endif %}
+    </p>
+    {% if remaining == 0 %}
+        <p class="strip strip--soldout">Complet</p>
+    {% elseif event.sellingOut %}
+        <p class="strip strip--last">Dernières places</p>
+    {% elseif event.waitingRoomEnabled %}
+        <p class="strip strip--queue">Forte affluence</p>
+    {% endif %}
+</article>

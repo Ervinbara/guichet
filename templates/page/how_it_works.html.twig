@@ -1,0 +1,66 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Comment ça marche{% endblock %}
+
+{% block body %}
+    <article class="sheet sheet--read">
+        <h1 class="sheet-heading">Comment ça marche</h1>
+        <p class="read-lead">Une vente flash, c'est des milliers de personnes qui cliquent à la même seconde pour un nombre limité de places. Guichet est conçu pour ce moment-là. Voici ce qui se passe derrière chaque page, avec les mesures qui le prouvent.</p>
+
+        <section class="mechanism" aria-labelledby="m-survente">
+            <h2 id="m-survente">Une place ne se vend jamais deux fois</h2>
+            <p>Le stock est réservé par une seule requête SQL conditionnelle&nbsp;: la base refuse d'aller au-delà du quota, même si mille commandes arrivent en même temps. Une contrainte en base sert de filet de sécurité.</p>
+            <table class="proof">
+                <caption>20 processus en parallèle, 500 places en vente</caption>
+                <thead><tr><th scope="col">Code</th><th scope="col">Places vendues</th><th scope="col">Survente</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">« Lire puis écrire », l'erreur classique</th><td>2&nbsp;068</td><td>1&nbsp;568</td></tr>
+                    <tr class="is-ours"><th scope="row">Guichet</th><td>500</td><td>0</td></tr>
+                </tbody>
+            </table>
+            <p class="source"><a href="{{ repository }}src/Ticketing/StockReservation.php">StockReservation.php</a> · <a href="{{ repository }}docs/benchmarks/concurrence-vente-flash.md">Mesure complète</a></p>
+        </section>
+
+        <section class="mechanism" aria-labelledby="m-file">
+            <h2 id="m-file">Une file d'attente qui garde l'ordre d'arrivée</h2>
+            <p>Quand la demande dépasse ce que la vente peut absorber, les acheteurs passent par une salle d'attente tenue dans Redis. Chacun voit sa position, actualiser la page ne fait pas gagner de rang, et ceux qui sont admis achètent sans subir la foule.</p>
+            <table class="proof">
+                <caption>5&nbsp;000 visiteurs en 10&nbsp;secondes pour 2&nbsp;000 places, temps pour passer commande (p95)</caption>
+                <thead><tr><th scope="col">Configuration</th><th scope="col">p95</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Sans salle d'attente</th><td>1&nbsp;519&nbsp;ms</td></tr>
+                    <tr class="is-ours"><th scope="row">Avec salle d'attente</th><td>6&nbsp;ms</td></tr>
+                </tbody>
+            </table>
+            <p class="source"><a href="{{ repository }}src/WaitingRoom/WaitingRoom.php">WaitingRoom.php</a> · <a href="{{ repository }}docs/benchmarks/montee-en-charge.md">Mesure complète</a></p>
+        </section>
+
+        <section class="mechanism" aria-labelledby="m-charge">
+            <h2 id="m-charge">Des pages servies des milliers de fois par seconde</h2>
+            <p>Les affiches et les pages d'événement sont identiques pour tout le monde&nbsp;: elles restent 2&nbsp;secondes en cache partagé, et l'application tourne en mode worker avec FrankenPHP. Les places restantes affichées ont donc au plus 2&nbsp;secondes de retard&nbsp;; seule la réservation fait foi.</p>
+            <table class="proof">
+                <caption>Consultation du catalogue, 4 cœurs</caption>
+                <thead><tr><th scope="col">Configuration</th><th scope="col">Requêtes/s</th><th scope="col">p95</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">PHP classique, sans cache</th><td>282</td><td>469&nbsp;ms</td></tr>
+                    <tr class="is-ours"><th scope="row">Mode worker et cache HTTP</th><td>11&nbsp;045</td><td>17&nbsp;ms</td></tr>
+                </tbody>
+            </table>
+            <p class="source"><a href="{{ repository }}src/Controller/EventController.php">EventController.php</a> · <a href="{{ repository }}docs/adr/0005-montee-en-charge.md">Décision d'architecture</a></p>
+        </section>
+
+        <section class="mechanism" aria-labelledby="m-paiement">
+            <h2 id="m-paiement">Un paiement compté une seule fois</h2>
+            <p>La confirmation de paiement verrouille la commande avant de la modifier&nbsp;: un webhook reçu deux fois, ou deux en parallèle, n'émet jamais de billets en double. Les places non payées sous 30&nbsp;minutes reviennent en vente toutes seules, et un paiement arrivé trop tard est soit honoré si des places restent, soit remboursé.</p>
+            <p class="source"><a href="{{ repository }}src/Ticketing/PaymentConfirmation.php">PaymentConfirmation.php</a> · <a href="{{ repository }}src/Ticketing/ReservationExpirer.php">ReservationExpirer.php</a></p>
+        </section>
+
+        <section class="mechanism" aria-labelledby="m-billets">
+            <h2 id="m-billets">Des billets impossibles à imiter</h2>
+            <p>Chaque billet porte un QR code signé (HMAC-SHA256)&nbsp;: le contrôle à l'entrée détecte une copie modifiée sans interroger le serveur.</p>
+            <p class="source"><a href="{{ repository }}src/Ticketing/TicketSigner.php">TicketSigner.php</a></p>
+        </section>
+
+        <p class="read-close">Symfony 7.4, PostgreSQL, Redis, FrankenPHP. Tout le code, les tests et les scripts de mesure sont publics&nbsp;: <a href="https://github.com/Ervinbara/guichet">github.com/Ervinbara/guichet</a>.</p>
+    </article>
+{% endblock %}

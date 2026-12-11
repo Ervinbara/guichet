@@ -114,6 +114,24 @@ class Event
         return $remaining;
     }
 
+    public function getCapacity(): int
+    {
+        $capacity = 0;
+        foreach ($this->categories as $category) {
+            $capacity += $category->getQuota();
+        }
+
+        return $capacity;
+    }
+
+    /** Moins de 10 % des places restantes : l'affiche le signale. */
+    public function isSellingOut(): bool
+    {
+        $remaining = $this->getRemainingSeats();
+
+        return $remaining > 0 && $remaining * 10 <= $this->getCapacity();
+    }
+
     public function getLowestPriceCents(): ?int
     {
         $prices = $this->categories->map(static fn (TicketCategory $c): int => $c->getPriceCents())->toArray();

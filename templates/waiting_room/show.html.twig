@@ -1,25 +1,34 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}File d'attente{% endblock %}
+{% block title %}File d'attente · {{ event.name }}{% endblock %}
 
 {% block head %}<noscript><meta http-equiv="refresh" content="10"></noscript>{% endblock %}
 
 {% block body %}
-    <h1>{{ event.name }}</h1>
-    <section class="panel waiting-room"
+    <p class="back"><a href="{{ path('event_show', {slug: event.slug}) }}">{{ event.name }}</a></p>
+    <section class="sheet sheet--notice waiting-room"
              data-waiting-room="{{ path('waiting_room_status', {slug: event.slug}) }}"
              data-enter="{{ path('waiting_room', {slug: event.slug}) }}"
              data-retry-after="{{ status.retryAfterSeconds }}">
-        <div data-state="waiting" {{ status.state.value != 'waiting' ? 'hidden' }}>
-            <h2>Vous êtes dans la file d'attente</h2>
-            <p>Votre position</p>
-            <p class="total" data-position aria-live="polite">{{ status.position }}</p>
-            <p class="muted">Gardez cette page ouverte : la réservation s'ouvrira toute seule. Si vous la fermez plus de 30 secondes, vous perdez votre place.</p>
+        <header class="notice-head {{ poster_classes(event) }}">
+            <h1 class="notice-head-title">{{ event.name }}</h1>
+            <p class="notice-head-date">{{ event.startsAt|date_fr }} · {{ event.startsAt|time_fr }} · {{ event.venue }}</p>
+        </header>
+        <div class="queue" data-state="waiting" {{ status.state.value != 'waiting' ? 'hidden' }}>
+            <h2 class="queue-title">Vous êtes dans la file d'attente</h2>
+            <p class="queue-label" id="queue-label">Votre position</p>
+            <p class="queue-number total" data-position aria-live="polite" aria-labelledby="queue-label">{{ status.position|number_fr }}</p>
+            <p class="queue-live"><span class="live-dot" aria-hidden="true"></span>Mise à jour automatique</p>
+            <ul class="queue-rules">
+                <li>Gardez cette page ouverte&nbsp;: la réservation s'ouvrira toute seule.</li>
+                <li>Votre rang dépend de votre heure d'arrivée. Actualiser la page ne le change pas.</li>
+                <li>Fermée plus de 30&nbsp;secondes, la page vous fait perdre votre place.</li>
+            </ul>
         </div>
-        <div data-state="sold_out" {{ status.state.value != 'sold_out' ? 'hidden' }}>
-            <h2>Complet pour le moment</h2>
-            <p>Toutes les places sont réservées. Celles qui ne sont pas payées sous 30 minutes reviennent en vente : gardez cette page ouverte pour conserver votre rang.</p>
-            <p><a href="{{ path('event_index') }}">Voir les autres événements</a></p>
+        <div class="queue" data-state="sold_out" {{ status.state.value != 'sold_out' ? 'hidden' }}>
+            <h2 class="queue-title">Complet pour le moment</h2>
+            <p>Toutes les places sont réservées. Celles qui ne sont pas payées sous 30&nbsp;minutes reviennent en vente&nbsp;: gardez cette page ouverte pour conserver votre rang.</p>
+            <p><a class="button button--ghost" href="{{ path('event_index') }}">Voir les autres affiches</a></p>
         </div>
     </section>
     <script src="{{ asset('js/waiting-room.js') }}" defer></script>

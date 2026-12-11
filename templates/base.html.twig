@@ -3,19 +3,28 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#173a2e">
         <title>{% block title %}Guichet{% endblock %} · Guichet</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎟️</text></svg>">
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        <link rel="preload" href="{{ asset('fonts/big-shoulders-display-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
         <link rel="stylesheet" href="{{ asset('css/app.css') }}">
         {% block head %}{% endblock %}
     </head>
-    <body>
+    <body class="{% block body_class %}{% endblock %}">
+        <a class="skip-link" href="#contenu">Aller au contenu</a>
         <header class="site-header">
-            <a class="brand" href="{{ path('event_index') }}">Guichet</a>
-            <span class="tagline">Billetterie pensée pour les ventes flash</span>
+            <a class="wordmark" href="{{ path('event_index') }}" aria-label="Guichet, accueil">Guichet</a>
+            <nav class="site-nav" aria-label="Navigation principale">
+                <a href="{{ path('event_index') }}">À l'affiche</a>
+                <a href="{{ path('how_it_works') }}">Comment ça marche</a>
+            </nav>
         </header>
-        <main class="container">
+        <main id="contenu" class="page">
             {% block body %}{% endblock %}
         </main>
-        <footer class="site-footer">Projet de démonstration · Symfony {{ constant('Symfony\\Component\\HttpKernel\\Kernel::VERSION') }}</footer>
+        <footer class="site-footer">
+            <p>Événements, salles et affiches fictifs&nbsp;: Guichet est un projet de démonstration. Aucun paiement réel.</p>
+            <p><a href="https://github.com/Ervinbara/guichet">Code source sur GitHub</a> · Symfony {{ constant('Symfony\\Component\\HttpKernel\\Kernel::VERSION') }}</p>
+        </footer>
     </body>
 </html>

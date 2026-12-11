@@ -3,34 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        @page { margin: 18mm; }
-        body { font-family: 'DejaVu Sans', sans-serif; color: #1c1917; font-size: 11pt; }
-        .ticket { border: 2px solid #1c1917; border-radius: 6px; padding: 14px 18px; margin-bottom: 14mm; page-break-inside: avoid; }
-        .ticket table { width: 100%; border-collapse: collapse; }
-        .event { font-size: 17pt; font-weight: bold; margin: 0 0 4px; }
-        .muted { color: #57534e; }
-        .category { display: inline-block; background: #1c1917; color: #fff; padding: 3px 8px; border-radius: 3px; margin-top: 10px; }
-        .code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; color: #57534e; margin-top: 12px; }
-        .qr { width: 44mm; text-align: right; vertical-align: middle; }
-        .qr img { width: 42mm; height: 42mm; }
+        /* Dompdf : mise en page en tableaux, polices DejaVu fournies avec la bibliothèque. */
+        @page { margin: 14mm 16mm; }
+        body { font-family: 'DejaVu Sans', sans-serif; color: #141414; font-size: 9.5pt; }
+        .ticket { width: 100%; border-collapse: collapse; border: 1.5pt solid #141414; margin-bottom: 9mm; page-break-inside: avoid; }
+        .ticket td { vertical-align: top; }
+        .band { width: 70mm; padding: 6mm 6mm 5mm; }
+        .poster--jaune .band     { background: #f2e300; color: #141414; }
+        .poster--rose .band      { background: #ff4f8b; color: #141414; }
+        .poster--bleu .band      { background: #1b3fd1; color: #f3f3ee; }
+        .poster--vermillon .band { background: #e8371f; color: #141414; }
+        .poster--blanc .band     { background: #f3f3ee; color: #141414; }
+        .poster--noir .band      { background: #141414; color: #f3f3ee; }
+        .date { font-family: 'DejaVu Sans Condensed', sans-serif; font-weight: bold; font-size: 10pt; text-transform: uppercase; letter-spacing: .5pt; }
+        .event { font-family: 'DejaVu Sans Condensed', sans-serif; font-weight: bold; font-size: 25pt; line-height: 1; text-transform: uppercase; margin: 10mm 0 3mm; }
+        .venue { font-size: 8.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: .4pt; }
+        .info { padding: 6mm 5mm 5mm 6mm; background: #ffffff; }
+        .label { font-size: 6.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: .8pt; color: #55554d; margin-bottom: 1mm; }
+        .category { font-family: 'DejaVu Sans Condensed', sans-serif; font-weight: bold; font-size: 19pt; text-transform: uppercase; line-height: 1; margin-bottom: 5mm; }
+        .value { font-size: 9.5pt; font-weight: bold; margin-bottom: 4mm; }
+        .code { font-family: 'DejaVu Sans Mono', monospace; font-size: 6.5pt; color: #55554d; }
+        .qr { width: 40mm; padding: 5mm 4mm; text-align: center; vertical-align: middle; border-left: 1.2pt dashed #141414; background: #ffffff; }
+        .qr img { width: 33mm; height: 33mm; }
+        .qr .label { margin: 1.5mm 0 0; }
+        .footer { font-size: 7pt; color: #55554d; margin-top: 2mm; }
     </style>
 </head>
 <body>
+{% set event = order.event %}
 {% for ticket in order.tickets %}
-    <div class="ticket">
-        <table>
-            <tr>
-                <td>
-                    <p class="event">{{ order.event.name }}</p>
-                    <div class="muted">{{ order.event.startsAt|date('d/m/Y · H\\hi') }}</div>
-                    <div class="muted">{{ order.event.venue }}, {{ order.event.city }}</div>
-                    <div class="category">{{ ticket.category.name }} · {{ loop.index }}/{{ loop.length }}</div>
-                    <div class="code">Commande {{ order.reference }} · Billet {{ ticket.code }}</div>
-                </td>
-                <td class="qr"><img src="{{ qr_codes[ticket.code] }}" alt="QR code"></td>
-            </tr>
-        </table>
-    </div>
+    <table class="ticket {{ poster_classes(event) }}">
+        <tr>
+            <td class="band">
+                <div class="date">{{ event.startsAt|date_fr }} · {{ event.startsAt|time_fr }}</div>
+                <div class="event">{{ event.name }}</div>
+                <div class="venue">{{ event.venue }}<br>{{ event.city }}</div>
+            </td>
+            <td class="info">
+                <div class="label">Catégorie</div>
+                <div class="category">{{ ticket.category.name }}</div>
+                <div class="label">Billet</div>
+                <div class="value">{{ loop.index }} sur {{ loop.length }}</div>
+                <div class="label">Commande</div>
+                <div class="value">{{ order.reference }}</div>
+                <div class="code">{{ ticket.code }}</div>
+            </td>
+            <td class="qr">
+                <img src="{{ qr_codes[ticket.code] }}" alt="QR code du billet">
+                <div class="label">Présentez ce code à l'entrée</div>
+            </td>
+        </tr>
+    </table>
 {% endfor %}
+<p class="footer">Un billet par personne. Le QR code est signé : une copie modifiée est refusée au contrôle. Guichet est un projet de démonstration ; ces billets sont fictifs.</p>
 </body>
 </html>
