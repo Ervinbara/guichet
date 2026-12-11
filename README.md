@@ -4,7 +4,7 @@
 
 Guichet est un projet de démonstration en **Symfony 7.4 LTS**. Il traite les problèmes que rencontrent les plateformes e-commerce, de réservation ou de billetterie : **concurrence sur un stock limité, pics de trafic, paiements fiables, traitements asynchrones**.
 
-![CI](https://github.com/OWNER/guichet/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Ervinbara/guichet/actions/workflows/ci.yml/badge.svg)
 
 ## Ce que montre le projet
 
