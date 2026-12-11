@@ -14,13 +14,13 @@ jobs:
     name: PHPStan (niveau max)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: intl, gd, pdo_sqlite, redis
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@4.0.0
       - run: bin/console cache:warmup --env=dev
       - run: vendor/bin/phpstan analyse --no-progress
 
@@ -47,13 +47,13 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U app" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: intl, gd, pdo_sqlite, pdo_pgsql, redis
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@4.0.0
       - name: Utiliser PostgreSQL
         if: matrix.database == 'postgres'
         run: |
@@ -84,13 +84,13 @@ jobs:
     env:
       DATABASE_URL: postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: intl, pdo_pgsql
           coverage: none
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@4.0.0
       # Les migrations s'appliquent, le schéma correspond au mapping, et elles se rejouent à l'envers.
       - run: bin/console doctrine:migrations:migrate --no-interaction
       - run: bin/console doctrine:schema:validate
@@ -101,6 +101,6 @@ jobs:
     name: Vente flash sous k6 (image de production)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Version réduite du banc : le script échoue en cas de survente ou d'erreur serveur.
       - run: VISITORS=500 QUOTA=300 benchmarks/run.sh sale
