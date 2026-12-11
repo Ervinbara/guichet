@@ -13,7 +13,7 @@ x-app: &app
     PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
     STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
     STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
-    REALTIME_TRANSPORT_DSN: redis://redis:6379/realtime
+    REALTIME_TRANSPORT_DSN: redis://redis:6379/realtime?lazy=1
     MAILER_DSN: smtp://mailer:1025
     # Adresse utilisée dans les liens des e-mails envoyés en arrière-plan.
     DEFAULT_URI: http://localhost:8080
